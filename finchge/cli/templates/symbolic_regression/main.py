@@ -2,7 +2,7 @@ from finchge.benchmarks.regression import NguyenBenchmark
 from finchge.config import FinchConfig, Keys
 from finchge.core import GrammaticalEvolution
 from finchge.fitness import FitnessEvaluator, RMSEFitness
-from finchge.grammar import GenotypeMapper
+from finchge.grammar import GenotypeMapper, Grammar
 from finchge.runners.sr import SymbolicRegressionRunner
 from finchge.utils.logger import ExperimentLogger
 
@@ -36,7 +36,9 @@ def main() -> None:
     # that inherits from finchge.fitness.fitness_functions.GEFitnessFunction
     # and implement the evaluate method.
     fitness_fn = RMSEFitness()
-    grammar = benchmark.grammar()
+
+    # load the grammar. grammar.bnf starts as the default grammar of the benchmark, edit it to customize
+    grammar = Grammar.from_file("grammar.bnf")
 
     # Initialize mapper for fitness evaluator
     mapper = GenotypeMapper(

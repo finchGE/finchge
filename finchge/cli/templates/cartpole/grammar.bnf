@@ -1,0 +1,8 @@
+# Grammar for the CartPole benchmark
+<code> ::= <if> | <action>
+<if> ::= if ( <condition> ) ( <code> ) else ( <code> )
+<condition> ::= <state> <op> <number>
+<state> ::= cart_pos | cart_vel | pole_angle | pole_ang_vel
+<op> ::= < | > | <= | >=
+<number> ::= -1.0 | -0.5 | 0.0 | 0.5 | 1.0
+<action> ::= left | right

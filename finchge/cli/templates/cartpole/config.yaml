@@ -1,0 +1,23 @@
+experiment:
+  random_seed: 42
+  num_generations: 100
+  verbose: false
+  cache_type: lru
+  cache_size: 128
+
+ge:
+  population_size: 100
+  codon_size: 127
+  max_wraps: 12
+  max_recursion_depth: 12
+  genome_length: 100
+  init_type: random_genome
+  mutation_probability: 0.01
+  crossover_probability: 0.5
+  elite_size: 3
+
+parallel:
+  parallel_enabled: true
+  executor_type: "process"
+  max_workers: 4
+  batch_size: 10

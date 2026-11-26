@@ -3,6 +3,7 @@ from finchge.config import FinchConfig, Keys
 from finchge.core import GrammaticalEvolution
 from finchge.fitness import FitnessEvaluator
 from finchge.fitness.fitness_functions import AccuracyFitness
+from finchge.grammar import Grammar
 from finchge.grammar.mapper import GenotypeMapper
 
 """
@@ -21,9 +22,8 @@ if __name__ == "__main__":
     # Create fitness function
     fitness = AccuracyFitness()
 
-    # This example uses the default grammar from the benchmark.
-    # Custom grammar can be used sing Grammar class eg. Grammar.from_file("grammar.bnf")
-    grammar = benchmark.grammar()
+    # load the grammar. grammar.bnf starts as the default grammar of the benchmark, edit it to customize
+    grammar = Grammar.from_file("grammar.bnf")
 
     # get project configuration
     ge_config = FinchConfig.from_yaml("config.yaml")
