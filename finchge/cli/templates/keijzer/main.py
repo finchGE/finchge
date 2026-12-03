@@ -1,13 +1,13 @@
-from finchge.benchmarks.regression import NguyenBenchmark
+from finchge.benchmarks.regression import KeijzerBenchmark
 from finchge.config import FinchConfig, Keys
 from finchge.core import GrammaticalEvolution
 from finchge.fitness import FitnessEvaluator, RMSEFitness
-from finchge.grammar import GenotypeMapper
+from finchge.grammar import GenotypeMapper, Grammar
 from finchge.runners.sr import SymbolicRegressionRunner
 from finchge.utils.logger import ExperimentLogger
 
 """
-NOTE: This is a basic example for Nguyen6 regression problem.
+NOTE: This is a basic example for Keijzer6 regression problem.
 Edit the main function as needed to customize and run your experiment.
 """
 
@@ -17,7 +17,7 @@ def main() -> None:
     config = FinchConfig.from_yaml("config.yaml")
 
     # get benchmark instance
-    benchmark = NguyenBenchmark(
+    benchmark = KeijzerBenchmark(
         version=6,
         random_state=config.experiment[Keys.RANDOM_SEED],
         train_samples=20,
@@ -36,7 +36,9 @@ def main() -> None:
     # that inherits from finchge.fitness.fitness_functions.GEFitnessFunction
     # and implement the evaluate method.
     fitness_fn = RMSEFitness()
-    grammar = benchmark.grammar()
+
+    # load the grammar. grammar.bnf starts as the default grammar of the benchmark, edit it to customize
+    grammar = Grammar.from_file("grammar.bnf")
 
     # Initialize mapper for fitness evaluator
     mapper = GenotypeMapper(

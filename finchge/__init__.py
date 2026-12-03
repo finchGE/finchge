@@ -1,4 +1,4 @@
-__version__ = "1.0.1-beta.16"
+__version__ = "1.0.1-beta.17"
 
 from typing import TYPE_CHECKING, Any
 

@@ -1,0 +1,5 @@
+# Grammar for the Santa Fe Trail artificial ant benchmark
+<code> ::= <line> | <code> <line>
+<line> ::= <condition> | <op>
+<condition> ::= ifelse food-ahead (<line>) (<line>)
+<op> ::= turn-left | turn-right | move

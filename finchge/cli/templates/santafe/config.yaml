@@ -4,10 +4,10 @@ experiment:
   verbose: false
   cache_type: lru
   cache_size: 128
+  expt_logger_enabled: true
 
 ge:
-  grammar_file: grammar.bnf
-  population_size: 100
+  population_size: 500
   codon_size: 127
   max_wraps: 6
   max_recursion_depth: 10

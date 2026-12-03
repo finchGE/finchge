@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 For changelog we follow  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and for versioning use  [Semantic Versioning](https://semver.org/)
 
+
+## [1.0.1-beta.17](https://github.com/finchGE/finchge/releases/tag/v1.0.1-beta.17) - 2026-12-03
+
+### Added
+- New CLI project templates for benchmarks: `nguyen`, `keijzer`, `quartic`, `multiplexer`, `santafe`, `maze` and `cartpole` (see `finchge new --list-templates`).
+- Citation information added.
+- Python 3.15 support.
+
+### Changed
+- CLI template names changed for benchmarks: `control` is now `santafe`, `logic` is now `multiplexer`, and `symbolic_regression` is now `nguyen`.
+- Experiment logging is now enabled by default in the CLI project templates.
+
+### Fixed
+- SantaFe benchmark `FileNotFoundError` when installed from PyPI, missing `trail.txt` (affected beta.16).
+- CLI template files (config, grammar, README) are now all included in the package.
+
+
 ## [1.0.1-beta.16](https://github.com/finchGE/finchge/releases/tag/v1.0.1-beta.16) - 2026-10-04
 
 ### Added

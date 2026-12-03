@@ -1,0 +1,7 @@
+# Grammar for the Maze benchmark
+<code> ::= <line> | <code> <line>
+<line> ::= <condition> | <op>
+<condition> ::= if-wall-ahead ( <line> ) ( <line> )
+              | if-wall-left ( <line> ) ( <line> )
+              | if-wall-right ( <line> ) ( <line> )
+<op> ::= up | down | left | right
