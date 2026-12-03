@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "finchge"
-version = "1.0.1-beta.16"
+version = "1.0.1-beta.17"
 description = "FinchGE is a grammatical evolution library."
 authors = [
     {name = "Sudarshan Pant", email = "sudarshan.pant@gmail.com"},
