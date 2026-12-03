@@ -1,10 +1,10 @@
 # Citation
 
-If you use FinchGE in your research, please cite the following paper:
+If you use FinchGE in a scientific publication, we would appreciate citations to the following paper:
 
-> Sudarshan Pant and Michael O'Neill. *FinchGE: A Modular Python Library for Grammatical Evolution*. arXiv:2612.01412 [cs.NE], 2026. [https://arxiv.org/abs/2612.01412](https://arxiv.org/abs/2612.01412)
+[FinchGE: A Modular Python Library for Grammatical Evolution](https://arxiv.org/abs/2612.01412), Pant and O'Neill, arXiv:2612.01412 [cs.NE], 2026.
 
-## BibTeX
+## BibTeX entry
 
 ```bibtex
 @misc{pant2026finchge,

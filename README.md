@@ -112,7 +112,11 @@ Found a bug or have a feature request? Please [open an issue](https://github.com
 
 ## Citation
 
-If you use FinchGE in your research, please cite:
+If you use FinchGE in a scientific publication, we would appreciate citations to the following paper:
+
+[FinchGE: A Modular Python Library for Grammatical Evolution](https://arxiv.org/abs/2612.01412), Pant and O'Neill, arXiv:2612.01412 [cs.NE], 2026.
+
+BibTeX entry:
 
 ```bibtex
 @misc{pant2026finchge,
