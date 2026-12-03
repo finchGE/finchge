@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use FinchGE, please cite the paper below."
+title: "FinchGE"
+type: software
+authors:
+  - family-names: Pant
+    given-names: Sudarshan
+license: MIT
+repository-code: "https://github.com/finchGE/finchge"
+preferred-citation:
+  type: article
+  title: "FinchGE: A Modular Python Library for Grammatical Evolution"
+  authors:
+    - family-names: Pant
+      given-names: Sudarshan
+    - family-names: O'Neill
+      given-names: Michael
+  year: 2026
+  identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2612.01412"
+  url: "https://arxiv.org/abs/2612.01412"
+  repository: "arXiv:2612.01412"

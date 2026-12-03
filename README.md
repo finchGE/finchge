@@ -6,6 +6,7 @@
 [![Docs](https://img.shields.io/readthedocs/finchge?color=blue)](https://finchge.readthedocs.io/)
 [![Status](https://img.shields.io/badge/status-beta-orange)](https://github.com/finchGE/finchge)
 [![Tests](https://github.com/finchGE/finchge/actions/workflows/tests.yml/badge.svg)](https://github.com/finchGE/finchge/actions)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.01412-b31b1b.svg)](https://arxiv.org/abs/2612.01412)
 
 FinchGE is a modern Python library for grammar-constrained evolutionary search, built around grammatical evolution, modular operators, reproducible experiments, and benchmark-driven research workflows.
 
@@ -107,6 +108,24 @@ All contributions are welcome!
 ## Bug Reports and Feature Requests
 
 Found a bug or have a feature request? Please [open an issue](https://github.com/finchge/finchge/issues) on GitHub.
+
+
+## Citation
+
+If you use FinchGE in your research, please cite:
+
+```bibtex
+@misc{pant2026finchge,
+  title         = {FinchGE: A Modular Python Library for Grammatical Evolution},
+  author        = {Pant, Sudarshan and O'Neill, Michael},
+  year          = {2026},
+  eprint        = {2612.01412},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.NE},
+  doi           = {10.48550/arXiv.2612.01412},
+  url           = {https://arxiv.org/abs/2612.01412}
+}
+```
 
 
 ## License
