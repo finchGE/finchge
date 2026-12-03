@@ -10,12 +10,16 @@ def test_new_lists_available_templates():
 
     assert result.exit_code == 0
     assert "basic: finchGE Example Project - StringMatch" in result.output
-    assert "control: finchGE Example Project - SantaFe Trail Problem" in result.output
-    assert "logic: finchGE Example Project - Multiplexer-6 Benchmark" in result.output
+    assert "cartpole: finchGE Example Project - CartPole Benchmark" in result.output
+    assert "keijzer: finchGE Example Project - Keijzer6 Benchmark" in result.output
+    assert "maze: finchGE Example Project - Maze Benchmark" in result.output
     assert (
-        "symbolic_regression: finchGE Example Project - Nguyen6 Benchmark"
+        "multiplexer: finchGE Example Project - Multiplexer-6 Benchmark"
         in result.output
     )
+    assert "nguyen: finchGE Example Project - Nguyen6 Benchmark" in result.output
+    assert "quartic: finchGE Example Project - Koza Quartic Benchmark" in result.output
+    assert "santafe: finchGE Example Project - SantaFe Trail Problem" in result.output
     assert "notebook" not in result.output
 
 

@@ -23,10 +23,16 @@ This will create a sample project with a starter notebook and a project for proj
 
 Use the `--template` option for different project templates. The following templates are available.
 
-- `--template basic`  (default template): StringMatch problem
-- `--template control`: Santa Fe Trail problem
-- `--template logic`  : Multiplexer problem
-- `--template symbolic_regression`  : Symbolic Regression problem (Nguyen-6)
+- `--template basic` (default template): StringMatch problem
+- `--template nguyen`: Symbolic regression (Nguyen-6 benchmark)
+- `--template keijzer`: Symbolic regression (Keijzer-6 benchmark)
+- `--template quartic`: Symbolic regression (Koza Quartic benchmark)
+- `--template multiplexer`: Boolean logic (Multiplexer-6 benchmark)
+- `--template santafe`: Santa Fe Trail problem
+- `--template maze`: Maze navigation problem
+- `--template cartpole`: CartPole control problem
+
+To see the list from the command line, run `finchge new --list-templates`.
 
 
 ---
