@@ -127,3 +127,8 @@ def test_partition_is_not_rank_contiguous():
     first_island = sorted(ind.fitness[0] for ind in islands[0].individuals)
     assert first_island != [float(i) for i in range(10)]
     assert sum(len(isl.individuals) for isl in islands) == 20
+
+
+def test_migration_interval_zero_raises():
+    with pytest.raises(ValueError, match="migration_interval"):
+        _make_algorithm(migration_interval=0)
