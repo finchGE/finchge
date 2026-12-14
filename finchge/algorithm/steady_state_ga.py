@@ -72,6 +72,7 @@ class SteadyStateGA(BaseAlgorithmSO):
 
             parents = self.selection.select(population_size=2, individuals=selectable)
             offspring1, offspring2 = self.crossover.cross(parents[0], parents[1])
+            self.fitness_evaluator.refresh_mapping_all([offspring1, offspring2])
             new_pair = [
                 self.mutation.mutate(offspring1),
                 self.mutation.mutate(offspring2),
