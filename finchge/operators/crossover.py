@@ -480,8 +480,6 @@ class SubtreeCrossover(GECrossoverStrategy):
                 Individual.from_tree(scan_t0),
             )
 
-        max_tree_depth = self.tree_generator.max_tree_depth
-
         for _ in range(self.max_tries):
             # Clone trees fresh each attempt
             # swap_subtree_with mutates in place,
@@ -498,17 +496,16 @@ class SubtreeCrossover(GECrossoverStrategy):
 
             # Perform subtree swap
             new_t0, new_t1 = n0.swap_subtree_with(n1)
-            if (
-                new_t0.max_depth <= max_tree_depth
-                and new_t1.max_depth <= max_tree_depth
-            ):
+            if self.tree_generator.within_limits(
+                new_t0
+            ) and self.tree_generator.within_limits(new_t1):
                 return (
                     Individual.from_tree(new_t0),
                     Individual.from_tree(new_t1),
                 )
 
-        # No depth-respecting swap found after max_tries attempts; return
-        # unmodified clones rather than violating max_tree_depth.
+        # No swap within the tree size limits found after max_tries attempts;
+        # return unmodified clones rather than violating the limits.
         return (
             Individual.from_tree(TreeNode.from_string(p_0.tree)),
             Individual.from_tree(TreeNode.from_string(p_1.tree)),
