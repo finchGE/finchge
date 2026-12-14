@@ -331,6 +331,10 @@ class GrammaticalEvolution(RandomStateMixin):
                 f"Resuming from checkpoint at generation {start_generation}"
             )
 
+        self.algorithm.set_initialiser(
+            self.initialiser
+        )  # some algorithms need initialise eg. clonalg
+
         # handle single-objective and multi-objective
         if not self.multi_obj:
             # Run evolution

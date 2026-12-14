@@ -1,5 +1,8 @@
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
+
+if TYPE_CHECKING:
+    from finchge.initialisation import GEInitialiser
 
 import numpy as np
 
@@ -21,6 +24,11 @@ class BaseAlgorithm(RandomStateMixin, ABC):
         Called by GrammaticalEvolution at the start of every run (not when
         resuming from a checkpoint). Stateless algorithms need not override it.
         """
+
+    def set_initialiser(self, initialiser: "GEInitialiser") -> None:
+        """Give the algorithm the run's initialiser, for algorithms that
+        create new random individuals during the run (for example CLONALG)."""
+        self._initialiser = initialiser
 
     @abstractmethod
     def sort_population(self, population: Population) -> None:
