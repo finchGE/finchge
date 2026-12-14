@@ -101,20 +101,29 @@ def test_population_size_preserved():
 
 
 def test_migration_moves_best_to_next_island():
-    """After migration, the best from island 0 should appear in island 1."""
     algo = _make_algorithm(num_islands=2, migration_interval=1, migration_size=1)
-    # Island 0 gets fitness 0.0–0.3 (very good); island 1 gets 5.0–5.3 (poor)
-    individuals = [_make_individual(float(i) * 0.1) for i in range(4)] + [
-        _make_individual(float(i) + 5.0) for i in range(4)
+    good = [_make_individual(float(i) * 0.1) for i in range(4)]
+    poor = [_make_individual(float(i) + 5.0) for i in range(4)]
+    algo._islands = [
+        Population.from_individuals(good, population_size=4),
+        Population.from_individuals(poor, population_size=4),
     ]
-    pop = Population.from_individuals(individuals, population_size=8)
-    algo.evolve_one_generation(pop)
-    assert algo._islands is not None
-    island_1_fitnesses = [
-        ind.fitness[0]
-        for ind in algo._islands[1].individuals
-        if ind.has_usable_fitness()
-    ]
-    assert any(
-        f < 1.0 for f in island_1_fitnesses
-    ), "Best individual from island 0 should have migrated to island 1"
+
+    algo._migrate()
+
+    island_1 = algo._islands[1].individuals
+    assert good[0] in island_1
+    assert poor[3] not in island_1
+
+
+def test_partition_is_not_rank_contiguous():
+    algo = _make_algorithm(num_islands=2, migration_size=1)
+    algo._rng.seed(0)
+    inds = [_make_individual(float(i)) for i in range(20)]
+    pop = Population.from_individuals(inds, population_size=20)
+
+    islands = algo._partition(pop)
+
+    first_island = sorted(ind.fitness[0] for ind in islands[0].individuals)
+    assert first_island != [float(i) for i in range(10)]
+    assert sum(len(isl.individuals) for isl in islands) == 20
