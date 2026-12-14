@@ -87,3 +87,26 @@ def test_only_worst_individuals_displaced():
     ]
     assert 0.0 in fitnesses, "Best individual should survive steady-state replacement"
     assert 0.1 in fitnesses, "Second-best should survive steady-state replacement"
+
+
+def test_offspring_mapped_before_mutation():
+    """Crossover children must be mapped before mutation sees them (as in GA)."""
+    algo = _make_algorithm()
+
+    def _mark_mapped(individuals):
+        for ind in individuals:
+            ind.used_genome = ind.genotype[:2]
+
+    algo.fitness_evaluator.refresh_mapping_all = _mark_mapped
+
+    def _assert_mapped(ind):
+        assert ind.used_genome is not None, "mutation received an unmapped individual"
+        return ind
+
+    algo.mutation.mutate.side_effect = _assert_mapped
+
+    individuals = [_make_individual(float(i)) for i in range(8)]
+    pop = Population.from_individuals(individuals, population_size=8)
+    algo.evolve_one_generation(pop)
+
+    assert algo.mutation.mutate.call_count == 8
