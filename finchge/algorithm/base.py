@@ -5,14 +5,8 @@ import numpy as np
 
 from finchge.core.individual import Individual
 from finchge.core.population import Population
-from finchge.grammar.derivation_tree import TreeNode
 from finchge.operators.base import GECrossoverStrategy, GEMutationStrategy
 from finchge.utils.random_mixin import RandomStateMixin
-
-# nodes-per-genome-codon ratio for these grammars, measured empirically, used
-# to size the tree-based bloat gate off the existing genome_length config
-# value without needing a genome/genotype at all
-NODES_PER_CODON = 2.4
 
 
 class BaseAlgorithm(RandomStateMixin, ABC):
@@ -63,30 +57,11 @@ class BaseAlgorithm(RandomStateMixin, ABC):
     def apply_mutation(
         self, mutation_strategy: GEMutationStrategy, individuals: list[Individual]
     ) -> Population:
-        max_genome_length = getattr(
-            self.fitness_evaluator, "_configured_genome_length", None
-        )
-        max_tree_nodes = (
-            max_genome_length * NODES_PER_CODON if max_genome_length else None
-        )
-        mutated_offsprings: list[Individual] = []
-        for ind in individuals:
-            mutant = mutation_strategy.mutate(ind)
-            if max_tree_nodes and mutant.tree is not None:
-                # reject and retry gate limiting by tree node count to avoid bloat
-                for _ in range(50):
-                    node_count = TreeNode.count_nodes_in_string(mutant.tree)
-                    if node_count <= max_tree_nodes:
-                        break
-                    mutant = mutation_strategy.mutate(ind)
-            mutated_offsprings.append(mutant)
-
-        # Create new population from offspring
-        offspring_population = Population.from_individuals(
+        mutated_offsprings = [mutation_strategy.mutate(ind) for ind in individuals]
+        return Population.from_individuals(
             individuals=mutated_offsprings,
             population_size=len(individuals),
         )
-        return offspring_population
 
     def _is_mapping_valid(self, ind: Individual) -> bool:
         return not ind.invalid
