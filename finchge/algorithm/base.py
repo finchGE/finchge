@@ -21,6 +21,13 @@ class BaseAlgorithm(RandomStateMixin, ABC):
     def __init__(self, random_state: Optional[Any] = None) -> None:
         super().__init__(random_state=random_state)
 
+    def reset(self) -> None:
+        """Clear any state kept between generations.
+
+        Called by GrammaticalEvolution at the start of every run (not when
+        resuming from a checkpoint). Stateless algorithms need not override it.
+        """
+
     @abstractmethod
     def sort_population(self, population: Population) -> None:
         ...

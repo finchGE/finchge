@@ -259,6 +259,8 @@ class GrammaticalEvolution(RandomStateMixin):
             algorithm=self.algorithm, fitness_evaluator=self.fitness_evaluator
         )
 
+        self.algorithm.reset()
+
         start = timeit.default_timer()
         start_generation = 0  # generation where to start evolution (can be non-zero if started from saved checkpoint)
         population = self.initialize_population()

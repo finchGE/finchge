@@ -84,6 +84,10 @@ class IslandGA(BaseAlgorithmSO):
             self.fitness_evaluator,
         ]
 
+    def reset(self) -> None:
+        self._islands = None
+        self._generation = 0
+
     def evolve_one_generation(self, population: Population) -> Population:
         if self._islands is None:
             self._islands = self._partition(population)

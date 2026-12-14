@@ -132,3 +132,15 @@ def test_partition_is_not_rank_contiguous():
 def test_migration_interval_zero_raises():
     with pytest.raises(ValueError, match="migration_interval"):
         _make_algorithm(migration_interval=0)
+
+
+def test_reset_clears_islands():
+    algo = _make_algorithm(num_islands=2, migration_size=1)
+    inds = [_make_individual(float(i)) for i in range(10)]
+    algo.evolve_one_generation(Population.from_individuals(inds, population_size=10))
+    assert algo._islands is not None
+
+    algo.reset()
+
+    assert algo._islands is None
+    assert algo._generation == 0
