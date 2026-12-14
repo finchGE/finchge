@@ -60,6 +60,8 @@ class IslandGA(BaseAlgorithmSO):
             raise ValueError("num_islands must be >= 2")
         if migration_size < 1:
             raise ValueError("migration_size must be >= 1")
+        if migration_interval < 1:
+            raise ValueError("migration_interval must be >= 1")
         self.num_islands = num_islands
         self.migration_interval = migration_interval
         self.migration_size = migration_size
