@@ -13,9 +13,9 @@ In FinchGE, algorithms are lower-level evolutionary components. A full Grammatic
 | [`IslandGA`][finchge.algorithm.IslandGA] | Single-objective | Parallel sub-populations with periodic migration to preserve diversity. |
 | [`MuPlusLambdaES`][finchge.algorithm.MuPlusLambdaES] | Single-objective | (µ+λ)-ES: best µ from µ parents + λ offspring survive each generation. |
 | [`MuCommaLambdaES`][finchge.algorithm.MuCommaLambdaES] | Single-objective | (µ,λ)-ES: best µ from λ offspring only; parents are always discarded. |
-| [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] | Single-objective | Simplest evolution strategy: one parent produces one offspring; the better survives. |
+| [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] | Single-objective | Simplest evolution strategy: one parent produces one offspring, which replaces the parent if it is at least as good. |
 | [`MemeticGA`][finchge.algorithm.MemeticGA] | Single-objective | GA augmented with local search: each offspring is hill-climbed before replacement. |
-| [`CLONALG`][finchge.algorithm.CLONALG] | Single-objective | Clonal selection: top individuals are cloned and hypermutated; best clones survive. |
+| [`CLONALG`][finchge.algorithm.CLONALG] | Single-objective | Clonal selection: top individuals are cloned and hypermutated; best clones survive and the worst are replaced by random individuals. |
 | [`NSGA2`][finchge.algorithm.NSGA2] | Multi-objective | Pareto-based optimization using non-dominated sorting and crowding distance. |
 | [`NSGA3`][finchge.algorithm.NSGA3] | Multi-objective | Many-objective optimization using reference points. |
 
@@ -68,12 +68,23 @@ Isolation lets different islands explore different regions of the search
 space; periodic migration shares good solutions across islands to prevent
 any one of them from stagnating in a local optimum.
 
+The initial population is divided among the islands at random. `elite_size`
+applies to each island, so the run keeps `num_islands × elite_size` elites in
+total.
+
 `population_size` must be divisible by `num_islands`, and `migration_size`
 must be smaller than the resulting island size.
 
 Use `IslandGA` when a single population tends to converge prematurely and
 you want to trade some convergence speed for sustained diversity.
 
+
+## Evolution strategies
+
+`MuPlusLambdaES`, `MuCommaLambdaES` and `OnePlusOneES` implement the survivor
+selection schemes of Evolution Strategies (Beyer and Schwefel, 2002) with a
+fixed mutation operator. Unlike classical Evolution Strategies, they do not
+adapt the mutation strength during the run.
 
 ## MuPlusLambdaES
 
@@ -128,10 +139,13 @@ algorithm = MuCommaLambdaES(
 
 [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] is the simplest possible evolution
 strategy: a single parent produces a single offspring via mutation each generation.
-The better of the two survives (greedy acceptance). If the offspring is invalid or
-has no usable fitness, the parent is always retained.
+The offspring replaces the parent if it is at least as good, so equal-fitness
+offspring are accepted and the search can drift across plateaus, as in the
+standard (1+1) EA. Pass `accept_equal=False` to accept only strictly better
+offspring. If the offspring is invalid or has no usable fitness, the parent is
+always retained.
 
-This is a special case of (µ+λ)-ES with µ=1 and λ=1. It requires
+With `accept_equal=False` this is a special case of (µ+λ)-ES with µ=1 and λ=1. It requires
 `population_size: 1` in `ge_config.yaml`. Use it as a fast sanity check or
 baseline. It makes no assumptions about population structure and is trivial
 to analyse theoretically.
@@ -142,6 +156,7 @@ from finchge.algorithm import OnePlusOneES
 algorithm = OnePlusOneES(
     mutation=mutation,
     fitness_evaluator=fitness_evaluator,
+    accept_equal=True,    # default; False accepts only strict improvements
 )
 ```
 
@@ -190,7 +205,18 @@ clones mutate most (to explore). The `hyper_factor` parameter controls the
 steepness of this gradient.
 
 After evaluation, the best clone from each group replaces the original individual
-if it is an improvement. The rest of the population is carried forward unchanged.
+if it is an improvement. Finally, the `num_random` lowest-ranked individuals are
+replaced by newly initialised random individuals (receptor editing), which keeps
+the population diverse. `num_random` defaults to 10% of the population; set it
+to 0 to disable. The new individuals come from the run's initialiser, which the
+engine passes to the algorithm.
+
+The clones of the selected individual at rank r (counting from 1) are mutated
+`max(1, round(hyper_factor × r))` times in a row, so the worst selected
+individual's clones get about `hyper_factor × num_select` mutations each. Large
+values make each generation slow, especially with `SubtreeMutation`: with
+`hyper_factor=1.0` and `num_select=30`, a generation took about ten times as long
+as a GA generation on the same problem. Start with `hyper_factor` well below 1.
 
 ```python
 from finchge.algorithm import CLONALG
@@ -199,6 +225,7 @@ algorithm = CLONALG(
     num_select=10,        # top individuals to clone each generation
     num_clones=5,         # clones per selected individual
     hyper_factor=0.5,     # hypermutation intensity gradient
+    num_random=10,        # random replacements per generation
     mutation=mutation,
     fitness_evaluator=fitness_evaluator,
 )
@@ -224,6 +251,8 @@ Use NSGA-II with multi-objective fitness functions and NSGA-aware selection or r
 
 NSGA-III is most useful when experiments have more than two objectives or when the search needs stronger coverage across a many-objective Pareto front.
 
+Objectives are normalised with min-max scaling over the combined population, a simplification of the normalisation in Deb and Jain (2013).
+
 ## Algorithm and Engine Responsibilities
 
 The algorithm evolves one generation at a time. The engine is responsible for the wider experiment workflow.
@@ -245,6 +274,20 @@ Use [`GeneticAlgorithm`][finchge.algorithm.GeneticAlgorithm] when there is one c
 
 For multi-objective algorithms, the result should be interpreted as a Pareto set rather than a single best solution. Selecting one final individual from that set is a modeling decision and should be documented as part of the experiment.
 
+
+### Evaluation budget
+
+The algorithms evaluate very different numbers of individuals per generation, with N the population size:
+
+| Algorithm | Fitness evaluations per generation |
+| --- | --- |
+| GeneticAlgorithm, IslandGA, SteadyStateGA | N |
+| OnePlusOneES | 1 |
+| MuPlusLambdaES, MuCommaLambdaES | λ |
+| MemeticGA | N + N × `local_search_probability` × `local_search_steps` on average |
+| CLONALG | `num_select` × `num_clones` + `num_random` |
+
+These are upper bounds: phenotypes found in the fitness cache are not evaluated again. When comparing algorithms, compare them at an equal number of evaluations, not an equal number of generations.
 
 ??? "References"
 

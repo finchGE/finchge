@@ -64,6 +64,14 @@ The finchGE API consists of:
           - "!^__.*__$"
           - "!^_.*"
 
+::: finchge.grammar.tree_generator.TreeGenerator
+    options:
+      show_root_heading: true
+      show_source: false
+      filters:
+          - "!^__.*__$"
+          - "!^_.*"
+
 ::: finchge.algorithm
     options:
       show_root_heading: true

@@ -65,7 +65,7 @@ Crossover operators combine two parent individuals. Genome-level crossover works
 
 ### SubtreeCrossover
 
-[`SubtreeCrossover`][finchge.operators.crossover.SubtreeCrossover] exchanges subtrees between two derivation trees at grammatically compatible crossover points. Only non-terminal symbols that appear in both trees are eligible; a shared symbol is chosen at random, then one matching node from each tree is selected and their subtrees are swapped. Syntactic validity is guaranteed because the exchanged subtrees are rooted at the same grammar non-terminal. If the two trees share no eligible symbols, the operator returns the original trees without modification.
+[`SubtreeCrossover`][finchge.operators.crossover.SubtreeCrossover] exchanges subtrees between two derivation trees at grammatically compatible crossover points. Only non-terminal symbols that appear in both trees are eligible; a shared symbol is chosen at random, then one matching node from each tree is selected and their subtrees are swapped. Syntactic validity is guaranteed because the exchanged subtrees are rooted at the same grammar non-terminal. If the two trees share no eligible symbols, or no swap within `max_tries` attempts (default 20) keeps both offspring within the [tree size limits](#tree-size-limits), the operator returns the original trees without modification.
 
 ## Mutation Operators
 
@@ -105,7 +105,29 @@ Most useful in late-stage search or seeded populations where structural variatio
 
 ### SubtreeMutation
 
-[`SubtreeMutation`][finchge.operators.mutation.SubtreeMutation] operates on derivation trees rather than integer genomes. Every individual is mutated: one or more non-terminal nodes are selected and their subtrees replaced with freshly generated ones, bounded by the tree's remaining depth budget relative to `max_tree_depth` so mutation can never push an individual past the configured global depth cap. Candidate nodes are restricted to non-terminals specified at construction, so syntactic validity is maintained throughout. Because it operates on the tree representation, it is only applicable when individuals carry derivation trees and is not compatible with genotype-only individuals.
+[`SubtreeMutation`][finchge.operators.mutation.SubtreeMutation] operates on derivation trees rather than integer genomes. Every individual is mutated: one or more non-terminal nodes are selected and their subtrees replaced with freshly generated ones, bounded by the tree's remaining depth budget relative to `max_tree_depth` so mutation can never push an individual past the configured global depth cap. If the tree generator also sets `max_tree_nodes`, the operator retries up to `max_tries` times (default 20) until the result fits, and otherwise returns an unmodified copy of the parent. Candidate nodes are restricted to non-terminals specified at construction, so syntactic validity is maintained throughout. Because it operates on the tree representation, it is only applicable when individuals carry derivation trees and is not compatible with genotype-only individuals.
+
+## Tree size limits
+
+Tree size is a property of the representation, not of the algorithm. Both limits are set once on the [`TreeGenerator`][finchge.grammar.tree_generator.TreeGenerator] that the tree operators receive:
+
+- `max_tree_depth`: the maximum depth of a derivation tree (required).
+- `max_tree_nodes`: the maximum number of nodes in a derivation tree (optional; no node limit when omitted). Use it to control bloat.
+
+`SubtreeCrossover` and `SubtreeMutation` only return offspring within both limits, which they check with `TreeGenerator.within_limits(tree)`. Every algorithm that uses these operators, including a user-written one, therefore respects the limits without extra code.
+
+```python
+from finchge.config import Keys
+from finchge.grammar.tree_generator import TreeGenerator
+
+tree_generator = TreeGenerator(
+    grammar=grammar,
+    max_tree_depth=config.ge[Keys.MAX_TREE_DEPTH],
+    max_tree_nodes=config.ge.get(Keys.MAX_TREE_NODES),  # None: no node limit
+)
+```
+
+The tree-based initialisers currently respect only `max_tree_depth`. If the initial trees can be larger than `max_tree_nodes`, variation accepts only offspring that fit, so oversized individuals are gradually replaced.
 
 ## Replacement Operators
 
