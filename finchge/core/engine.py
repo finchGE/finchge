@@ -156,6 +156,7 @@ class GrammaticalEvolution(RandomStateMixin):
                 self.tree_generator = TreeGenerator(
                     grammar=self.grammar,
                     max_tree_depth=self.config.ge[Keys.MAX_TREE_DEPTH],
+                    max_tree_nodes=self.config.ge.get(Keys.MAX_TREE_NODES),
                 )
                 self.initialiser.set_tree_generator(self.tree_generator)
 

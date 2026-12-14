@@ -29,6 +29,7 @@ class Keys:
 
     # Tree-related
     MAX_TREE_DEPTH = "max_tree_depth"  # limit on tree depth
+    MAX_TREE_NODES = "max_tree_nodes"  # optional limit on tree node count
     INIT_MIN_DEPTH = "init_min_depth"  # Minimum depth for Full and Grow initialisation
     INIT_MAX_DEPTH = "init_max_depth"  # Maximum depth for tree based initialisation
     PTC2_TARGET_SIZE = "ptc2_target_size"  # Target tree size for PCT2
@@ -496,6 +497,7 @@ class ConfigValidator:
             Keys.MAX_WRAPS,
             Keys.MAX_RECURSION_DEPTH,
             Keys.MAX_TREE_DEPTH,
+            Keys.MAX_TREE_NODES,
             Keys.INIT_MIN_DEPTH,
             Keys.INIT_MAX_DEPTH,
             Keys.PTC2_TARGET_SIZE,
@@ -558,6 +560,7 @@ class ConfigValidator:
             Keys.MAX_WRAPS: lambda v: _is_int(v, min_value=0),
             Keys.MAX_RECURSION_DEPTH: lambda v: _is_int(v, min_value=1),
             Keys.MAX_TREE_DEPTH: lambda v: _is_int(v, min_value=1),
+            Keys.MAX_TREE_NODES: lambda v: _is_int(v, min_value=1),
             Keys.INIT_MIN_DEPTH: lambda v: _is_int(v, min_value=1),
             Keys.INIT_MAX_DEPTH: lambda v: _is_int(v, min_value=1),
             Keys.PTC2_TARGET_SIZE: lambda v: _is_int(v, min_value=1),
