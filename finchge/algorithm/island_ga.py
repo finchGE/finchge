@@ -108,6 +108,7 @@ class IslandGA(BaseAlgorithmSO):
                 f"migration_size ({self.migration_size}) must be < island_size ({island_size})."
             )
         inds = population.individuals[:]
+        self.rng.shuffle(inds)
         return [
             Population.from_individuals(
                 inds[i * island_size : (i + 1) * island_size],
