@@ -156,6 +156,7 @@ class GrammaticalEvolution(RandomStateMixin):
                 self.tree_generator = TreeGenerator(
                     grammar=self.grammar,
                     max_tree_depth=self.config.ge[Keys.MAX_TREE_DEPTH],
+                    max_tree_nodes=self.config.ge.get(Keys.MAX_TREE_NODES),
                 )
                 self.initialiser.set_tree_generator(self.tree_generator)
 
@@ -259,6 +260,8 @@ class GrammaticalEvolution(RandomStateMixin):
             algorithm=self.algorithm, fitness_evaluator=self.fitness_evaluator
         )
 
+        self.algorithm.reset()
+
         start = timeit.default_timer()
         start_generation = 0  # generation where to start evolution (can be non-zero if started from saved checkpoint)
         population = self.initialize_population()
@@ -327,6 +330,10 @@ class GrammaticalEvolution(RandomStateMixin):
             self.logger.info(
                 f"Resuming from checkpoint at generation {start_generation}"
             )
+
+        self.algorithm.set_initialiser(
+            self.initialiser
+        )  # some algorithms need initialise eg. clonalg
 
         # handle single-objective and multi-objective
         if not self.multi_obj:

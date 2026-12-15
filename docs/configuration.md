@@ -46,7 +46,10 @@ Typical parameters include:
 
 - Initialisation:
     - `init_type` (e.g. `random_genome`, `pi_grow`, `rhh`)
-    - `min_depth`, `max_depth` (tree-based initialisers)
+    - `init_min_depth`, `init_max_depth` (tree-based initialisers)
+- Tree size limits (tree-based representations, see [Operators](operators.md#tree-size-limits)):
+    - `max_tree_depth`
+    - `max_tree_nodes` (optional; no node limit when omitted)
 - Operators:
     - `mutation_probability`
     - `crossover_probability`

@@ -1,9 +1,36 @@
+from unittest.mock import MagicMock
+
+import pytest
+
 from finchge.algorithm.utils import (
     calculate_crowding_distance,
     dominates,
     fast_non_dominated_sort,
+    validate_algorithm_fitness_match,
 )
 from finchge.core.individual import Individual
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "SteadyStateGA",
+        "OnePlusOneES",
+        "MuPlusLambdaES",
+        "MuCommaLambdaES",
+        "MemeticGA",
+        "IslandGA",
+        "CLONALG",
+    ],
+)
+def test_single_objective_algorithms_reject_two_objectives(name):
+    algorithm = type(name, (), {})()
+    evaluator = MagicMock()
+    evaluator.fitness_functions = [object(), object()]
+    with pytest.raises(ValueError, match="at most 1"):
+        validate_algorithm_fitness_match(
+            algorithm=algorithm, fitness_evaluator=evaluator
+        )
 
 
 def _ind(fitness: list[float]) -> Individual:

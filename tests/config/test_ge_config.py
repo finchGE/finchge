@@ -209,3 +209,18 @@ def test_migration_size_too_large_fails():
     )
     issues, _ = validate_config(config)
     assert any("migration_size" in msg for msg in issues)
+
+
+def test_max_tree_nodes_is_validated():
+    def issues_for(value):
+        cfg = FinchConfig.from_dict(
+            {
+                "experiment": {Keys.RANDOM_SEED: 1, Keys.NUM_GENERATIONS: 10},
+                "ge": _valid_ge_section(**{Keys.MAX_TREE_NODES: value}),
+            }
+        )
+        issues, _ = validate_config(cfg)
+        return issues
+
+    assert issues_for(500) == []
+    assert any(Keys.MAX_TREE_NODES in issue for issue in issues_for(0))

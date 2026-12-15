@@ -601,12 +601,16 @@ class SubtreeMutation(GEMutationStrategy):
         non_terminals: list[str],
         tree_generator: TreeGenerator,
         mutation_events: int = 1,
+        max_tries: int = 20,
         random_state: Optional[int] = None,
     ) -> None:
         super().__init__(random_state=random_state)
+        if max_tries < 1:
+            raise ValueError(f"max_tries must be >= 1, got {max_tries}.")
         self.non_terminals = non_terminals
         self.tree_generator = tree_generator
         self.mutation_events = mutation_events
+        self.max_tries = max_tries
 
     def mutate(self, individual: "Individual") -> "Individual":
         """
@@ -616,11 +620,23 @@ class SubtreeMutation(GEMutationStrategy):
             individual: Parent individual.
 
         Returns:
-            A newly constructed mutated individual.
+            A newly constructed mutated individual. If no attempt within
+            max_tries respects the tree size limits of tree_generator, an
+            unmodified copy of the parent.
         """
         if not individual.tree:
             raise ValueError("The tree must exist.")
-        tree: TreeNode = TreeNode.from_string(individual.tree)
+
+        for _ in range(self.max_tries):
+            tree = self._mutate_once(individual.tree)
+            if self.tree_generator.within_limits(tree):
+                return Individual.from_tree(tree)
+
+        return Individual.from_tree(TreeNode.from_string(individual.tree))
+
+    def _mutate_once(self, tree_string: str) -> TreeNode:
+        """Apply mutation_events subtree replacements to a fresh copy of the tree."""
+        tree: TreeNode = TreeNode.from_string(tree_string)
 
         for _ in range(self.mutation_events):
             # Collect grammar-valid mutation points
@@ -646,4 +662,4 @@ class SubtreeMutation(GEMutationStrategy):
             # Replace target subtree
             tree = target.replace_subtree_with(new_subtree)
 
-        return Individual.from_tree(tree)
+        return tree

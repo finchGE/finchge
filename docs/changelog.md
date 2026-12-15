@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 For changelog we follow  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and for versioning use  [Semantic Versioning](https://semver.org/)
 
 
+## [1.0.1-beta.18](https://github.com/finchGE/finchge/releases/tag/v1.0.1-beta.18) - 2026-12-15
+
+### Added
+-  Diagrams and interactive illustrations in the documentation
+
+### Changed
+- `CLONALG` replaces the 10% lowest-ranked individuals with random ones each generation by default (pass `num_random=0` for the previous behaviour).
+- `OnePlusOneES` now accepts offspring with fitness equal to the parent's by default, as in the standard (1+1) EA (pass `accept_equal=False` for the previous behaviour).
+- **Breaking:** the tree node limit is no longer derived from `genome_length` (× 2.4) inside `BaseAlgorithm.apply_mutation`. It is set with `max_tree_nodes` on the `TreeGenerator` and enforced by `SubtreeMutation` and `SubtreeCrossover`. Without it there is no node limit.
+
+### Fixed
+- `IslandGA` partitioned a fitness-sorted population, so islands started stratified by fitness; the population is now divided at random.
+- `IslandGA` kept its islands between runs when the same object was reused.
+- `IslandGA` now rejects `migration_interval < 1`.
+- The tree node limit was only applied to mutation in the GA, NSGA, Island GA and Memetic; the ES variants, CLONALG, the steady-state GA, Memetic local search and subtree crossover ignored it. It now applies in every algorithm.
+- The steady-state GA now maps offspring before mutation, as the GA does.
+- All single-objective algorithms are now checked for the number of objectives.
+
 ## [1.0.1-beta.17](https://github.com/finchGE/finchge/releases/tag/v1.0.1-beta.17) - 2026-12-03
 
 ### Added

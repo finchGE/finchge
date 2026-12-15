@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection probabilities of the single-objective selectors</title>
+<!-- Generated figure for the finchGE docs. Self-contained: no external scripts. -->
+<style>
+:root {
+  --ink: #1f2430; --muted: #5b6475; --line: #d9dee7; --bg: #ffffff; --panel: #f6f8fb;
+  --accent: #3f51b5; --accent-soft: #e8ebf8;
+  --grammar: #e4f1e1; --grammar-s: #5f9c52;
+  --geno: #e2ecf8; --geno-s: #4f7cc0;
+  --op: #fdecd9; --op-s: #cc8424;
+  --fit: #ece3f2; --fit-s: #8a63a3;
+  --good: #2e7d32; --good-soft: #e3f2e4; --bad: #c0392b; --bad-soft: #fbe5e2;
+  --tail: #eceef2; --tail-s: #a5adbb;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 4px 2px 8px; background: transparent; font: 14px/1.55 Roboto, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+code, .mono { font-family: var(--mono); font-size: 0.92em; }
+a { color: var(--accent); }
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 13.5px; }
+.ctrl label { color: var(--muted); }
+button { font: inherit; font-size: 13px; padding: 4px 11px; border-radius: 6px; border: 1px solid #b8c0d0; background: #fff; cursor: pointer; color: var(--ink); }
+button:hover { background: var(--accent-soft); border-color: var(--accent); }
+button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+select, input[type=range] { font: inherit; font-size: 13px; }
+.row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.col { flex: 1 1 300px; min-width: 260px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.caption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.small { font-size: 12.5px; color: var(--muted); }
+.strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; }
+.codon { width: 34px; height: 30px; display: flex; align-items: center; justify-content: center; font: 600 13px var(--mono); border-radius: 4px; border: 1.5px solid var(--geno-s); background: var(--geno); position: relative; transition: all .25s; }
+.codon.tail { background: var(--tail); border-color: var(--tail-s); color: #7a8394; border-style: dashed; }
+.codon.cur { outline: 3px solid var(--accent); outline-offset: 1px; }
+.codon.done { background: #c9daf3; }
+.codon.p2 { background: var(--op); border-color: var(--op-s); }
+.codon.chg { box-shadow: 0 0 0 3px var(--bad); }
+.codon.click { cursor: pointer; }
+.codon .ix { position: absolute; top: -13px; font: 10px var(--mono); color: #9aa3b2; }
+.strip.idx { margin-top: 14px; row-gap: 17px; }
+.chip { display: inline-block; padding: 1px 7px; margin: 1px; border-radius: 5px; font-family: var(--mono); font-size: 13.5px; }
+.chip.nt { background: var(--grammar); border: 1.5px solid var(--grammar-s); color: #2f5f27; }
+.chip.t { background: #fff; border: 1.5px solid #c6ccd8; }
+.chip.cur { box-shadow: 0 0 0 2.5px var(--accent); }
+.ok { color: var(--good); font-weight: 600; } .err { color: var(--bad); font-weight: 600; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; }
+.flow .f { padding: 3px 8px; border-radius: 6px; border: 1.5px solid; white-space: nowrap; }
+.flow .arrow { color: #8a93a4; }
+.f.geno { background: var(--geno); border-color: var(--geno-s); } .f.op { background: var(--op); border-color: var(--op-s); }
+.f.fit { background: var(--fit); border-color: var(--fit-s); } .f.gram { background: var(--grammar); border-color: var(--grammar-s); }
+.algo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 12px; }
+.algo-grid .box h4 { margin: 0 0 6px; font-size: 14.5px; }
+.bnf { overflow-x: auto; font: 14px/1.9 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; white-space: pre; }
+.bnf .nt { color: #2f6b25; font-weight: 600; cursor: pointer; border-radius: 3px; padding: 0 1px; }
+.bnf .nt.hl { background: #cfe8c8; }
+.bnf .line.hl { background: #fff6d8; }
+.bnf .op { color: #9aa3b2; }
+.bnf .t { color: #8a4b00; }
+.anno { font-size: 13px; }
+.anno dt { font-weight: 600; margin-top: 6px; }
+.anno dd { margin: 0 0 0 0; color: var(--muted); }
+.tree-node text { font: 12px var(--mono); }
+.tbl { border-collapse: collapse; font-size: 13px; }
+.tbl th, .tbl td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl th { background: var(--panel); font-weight: 600; }
+pre.folder { font: 13px/1.6 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0; overflow-x: auto; }
+pre.folder .c { color: var(--muted); }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }</style>
+</head>
+<body>
+<div id="fig"></div>
+<script>
+/* Shared logic for the illustration prototypes: RNG, grammars, a GE mapper that
+   mirrors finchge.grammar.mapper.GenotypeMapper.map (stack-based, leftmost child
+   expanded first, one codon per non-terminal expansion, codon % number of
+   choices, wrapping), reverse mapping, simplified tree generators, tree layout. */
+
+function makeRng(seed) {
+  let a = seed >>> 0;
+  const r = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  r.int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)); // inclusive
+  r.choice = (arr) => arr[Math.floor(r() * arr.length)];
+  r.shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+  return r;
+}
+
+const isNT = (s) => s.startsWith("<");
+
+/* Grammar used for mapping figures:  <e> ::= <e><o><e> | <v> */
+const G_MAP = {
+  start: "<e>",
+  rules: {
+    "<e>": [["<e>", "<o>", "<e>"], ["<v>"]],
+    "<o>": [["+"], ["-"], ["*"]],
+    "<v>": [["x"], ["y"]],
+  },
+};
+
+/* Grammar used for tree figures (initialisers, subtree operators). */
+const G_TREE = {
+  start: "<e>",
+  rules: {
+    "<e>": [["<e>", "<o>", "<e>"], ["<f>", "(", "<e>", ")"], ["x"], ["1"]],
+    "<o>": [["+"], ["*"]],
+    "<f>": [["sin"], ["cos"]],
+  },
+};
+
+let _nodeId = 0;
+function node(sym, parent) {
+  return { id: _nodeId++, sym, children: [], parent: parent || null, createdAt: -1, expandedAt: null };
+}
+
+/* GE decoder. Returns the full tree plus a per-step trace. */
+function geMap(grammar, genome, opts = {}) {
+  const maxWraps = opts.maxWraps ?? 0;
+  const maxDepth = opts.maxDepth ?? 10; // max_recursion_depth
+  const root = node(grammar.start);
+  root.createdAt = -1;
+  const stack = [[root, 1]];
+  const steps = [];
+  let idx = 0, wraps = 0, reason = null;
+  const L = genome.length;
+  while (stack.length) {
+    const [n, depth] = stack.pop();
+    if (depth > maxDepth) { reason = `depth ${depth} exceeds max_recursion_depth ${maxDepth}`; break; }
+    if (!isNT(n.sym)) continue;
+    if (idx > 0 && idx % L === 0) {
+      wraps += 1;
+      if (wraps > maxWraps) { reason = `genome exhausted after ${maxWraps} wrap(s)`; break; }
+      idx = 0;
+    }
+    const choices = grammar.rules[n.sym];
+    const codon = genome[idx];
+    const choice = codon % choices.length;
+    const step = steps.length;
+    steps.push({ node: n, sym: n.sym, pos: idx, codon, n: choices.length, choice, wraps, depth });
+    idx += 1;
+    n.expandedAt = step;
+    const kids = choices[choice].map((s) => { const c = node(s, n); c.createdAt = step; return c; });
+    n.children = kids;
+    for (let i = kids.length - 1; i >= 0; i--) stack.push([kids[i], depth + 1]);
+  }
+  const valid = reason === null;
+  return {
+    root, steps, valid, reason, wraps,
+    usedCount: steps.length,
+    phenotype: valid ? leaves(root).map((l) => l.sym).join("") : null,
+  };
+}
+
+function leaves(t) {
+  if (!t.children.length) return [t];
+  return t.children.flatMap(leaves);
+}
+function countNodes(t) { return 1 + t.children.reduce((a, c) => a + countNodes(c), 0); }
+function treeDepth(t) { return 1 + (t.children.length ? Math.max(...t.children.map(treeDepth)) : 0); }
+function allNodes(t) { return [t, ...t.children.flatMap(allNodes)]; }
+function nodeDepth(n) { let d = 1; while (n.parent) { d++; n = n.parent; } return d; }
+
+/* Sentential form after step k: expanded nodes' children visible, unexpanded NTs shown. */
+function sententialForm(root, k) {
+  const out = [];
+  (function walk(n) {
+    if (n.expandedAt !== null && n.expandedAt <= k) n.children.forEach(walk);
+    else out.push({ sym: n.sym, open: isNT(n.sym) });
+  })(root);
+  return out;
+}
+
+/* Reverse map (encoder): any codon c with c % n == choice works. */
+function geReverseMap(grammar, root, rng, codonSize = 127, padTo = 0) {
+  const genome = [];
+  const stack = [root];
+  while (stack.length) {
+    const n = stack.pop();
+    if (!isNT(n.sym)) continue;
+    const choices = grammar.rules[n.sym];
+    const key = n.children.map((c) => c.sym).join("\u0001");
+    const choice = choices.findIndex((p) => p.join("\u0001") === key);
+    // Mirrors GenotypeMapper._pick_codon_for_choice: codon_size is the inclusive maximum.
+    if (choices.length <= 1) genome.push(0);
+    else genome.push(choice + rng.int(0, Math.floor((codonSize - choice) / choices.length)) * choices.length);
+    for (let i = n.children.length - 1; i >= 0; i--) stack.push(n.children[i]);
+  }
+  const used = genome.length;
+  while (genome.length < padTo) genome.push(rng.int(0, codonSize)); // pad_mode="random"
+  return { genome, used };
+}
+
+/* ---------- tree generators (simplified re-implementations of TreeGenerator) ---------- */
+function minPaths(grammar) {
+  const mp = {};
+  for (const s of Object.keys(grammar.rules)) mp[s] = Infinity;
+  const val = (s) => (isNT(s) ? mp[s] : 1);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [s, prods] of Object.entries(grammar.rules)) {
+      const v = 1 + Math.min(...prods.map((p) => Math.max(...p.map(val))));
+      if (v < mp[s]) { mp[s] = v; changed = true; }
+    }
+  }
+  return mp;
+}
+function minExpansions(grammar) {
+  const me = {};
+  for (const s of Object.keys(grammar.rules)) me[s] = Infinity;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [s, prods] of Object.entries(grammar.rules)) {
+      const v = 1 + Math.min(...prods.map((p) => p.filter(isNT).reduce((a, c) => a + me[c], 0)));
+      if (v < me[s]) { me[s] = v; changed = true; }
+    }
+  }
+  return me;
+}
+const hasNT = (p) => p.some(isNT);
+const selfRecursive = (p, sym) => p.includes(sym);
+
+function legalAt(grammar, mp, sym, depth, maxDepth) {
+  return grammar.rules[sym].filter((p) => depth + Math.max(...p.map((s) => (isNT(s) ? mp[s] : 1))) <= maxDepth);
+}
+
+/* Grow: 50/50 between productions with and without non-terminals (sensible initialisation). */
+function genGrow(grammar, rng, maxDepth, sym, depth = 1, parent = null) {
+  const mp = minPaths(grammar);
+  const n = node(sym || grammar.start, parent);
+  (function expand(n, d) {
+    if (!isNT(n.sym)) return;
+    const legal = legalAt(grammar, mp, n.sym, d, maxDepth);
+    const rec = legal.filter(hasNT), term = legal.filter((p) => !hasNT(p));
+    const prod = rec.length && term.length ? rng.choice(rng() < 0.5 ? rec : term) : rng.choice(legal);
+    n.children = prod.map((s) => node(s, n));
+    n.children.forEach((c) => expand(c, d + 1));
+  })(n, depth);
+  return n;
+}
+
+/* Full: keep choosing self-recursive productions while they can still close within maxDepth. */
+function genFull(grammar, rng, maxDepth) {
+  const mp = minPaths(grammar);
+  const root = node(grammar.start);
+  (function expand(n, d) {
+    if (!isNT(n.sym)) return;
+    const legal = legalAt(grammar, mp, n.sym, d, maxDepth);
+    const rec = legal.filter((p) => selfRecursive(p, n.sym));
+    const prod = rec.length ? rng.choice(rec) : rng.choice(legal);
+    n.children = prod.map((s) => node(s, n));
+    n.children.forEach((c) => expand(c, d + 1));
+  })(root, 1);
+  return root;
+}
+
+/* PI-Grow: random expansion order; force recursion until some branch reaches maxDepth. */
+function genPIGrow(grammar, rng, maxDepth) {
+  const mp = minPaths(grammar);
+  const root = node(grammar.start);
+  const queue = [root];
+  while (queue.length) {
+    const n = queue.splice(Math.floor(rng() * queue.length), 1)[0];
+    if (!isNT(n.sym)) continue;
+    const d = nodeDepth(n);
+    const legal = legalAt(grammar, mp, n.sym, d, maxDepth);
+    const force = treeDepth(root) < maxDepth;
+    const rec = legal.filter((p) => selfRecursive(p, n.sym)), term = legal.filter((p) => !hasNT(p));
+    let prod;
+    if (force && rec.length) prod = rng.choice(rec);
+    else if (rec.length && term.length) prod = rng.choice(rng() < 0.5 ? rec : term);
+    else prod = rng.choice(legal);
+    n.children = prod.map((s) => node(s, n));
+    n.children.filter((c) => isNT(c.sym)).forEach((c) => queue.push(c));
+  }
+  return root;
+}
+
+/* PTC2 (refined, no depth limit): random frontier node, expansion budget. Optional trace. */
+function genPTC2(grammar, rng, targetSize, trace) {
+  const me = minExpansions(grammar);
+  const root = node(grammar.start);
+  const frontier = [root];
+  let done = 0;
+  targetSize = Math.max(targetSize, me[grammar.start]);
+  while (frontier.length) {
+    const i = Math.floor(rng() * frontier.length);
+    const n = frontier.splice(i, 1)[0];
+    const RE = targetSize - done;
+    const fCost = frontier.reduce((a, f) => a + me[f.sym], 0);
+    const cost = (p) => 1 + p.filter(isNT).reduce((a, c) => a + me[c], 0);
+    const feasible = grammar.rules[n.sym].filter((p) => cost(p) + fCost <= RE);
+    let prod;
+    if (!feasible.length) prod = grammar.rules[n.sym].reduce((b, p) => (cost(p) < cost(b) ? p : b));
+    else {
+      const rec = feasible.filter(hasNT);
+      prod = RE > 1 && rec.length && rng() < 0.5 ? rng.choice(rec) : rng.choice(feasible);
+    }
+    if (trace) trace.push({ picked: n, frontierBefore: [n, ...frontier], budget: RE });
+    n.children = prod.map((s) => node(s, n));
+    n.expandedAt = done;
+    n.children.forEach((c) => { c.createdAt = done; });
+    n.children.filter((c) => isNT(c.sym)).forEach((c) => frontier.push(c));
+    done += 1;
+  }
+  return root;
+}
+
+function cloneTree(t, parent = null) {
+  const c = { ...t, id: _nodeId++, parent, children: [] };
+  c.children = t.children.map((k) => cloneTree(k, c));
+  return c;
+}
+
+/* ---------- tidy-ish layout: leaves evenly spaced, parents centred ---------- */
+function layoutTree(root, { dx = 26, dy = 34, visible = () => true } = {}) {
+  let x = 0;
+  const pos = new Map();
+  (function walk(n, depth) {
+    const kids = n.children.filter(visible);
+    if (!kids.length) { pos.set(n, { x: x * dx, y: depth * dy }); x += 1; return; }
+    kids.forEach((k) => walk(k, depth + 1));
+    const xs = kids.map((k) => pos.get(k).x);
+    pos.set(n, { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: depth * dy });
+  })(root, 0);
+  return { pos, width: Math.max(1, x) * dx, height: (treeDepth(root)) * dy };
+}
+
+
+/* ================= helpers ================= */
+const NS = "http://www.w3.org/2000/svg";
+const COL = {
+  geno: ["#e2ecf8", "#4f7cc0"], gram: ["#e4f1e1", "#5f9c52"], op: ["#fdecd9", "#cc8424"],
+  fit: ["#ece3f2", "#8a63a3"], neutral: ["#f3f4f7", "#9aa3b2"], good: ["#e3f2e4", "#2e7d32"],
+  bad: ["#fbe5e2", "#c0392b"], accent: ["#e8ebf8", "#3f51b5"], tail: ["#eceef2", "#a5adbb"],
+};
+function S(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function H(tag, attrs = {}, parent) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function svgRoot(parent, w, h, extra = {}) {
+  return S("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, style: "max-width:100%;height:auto;display:block", ...extra }, parent);
+}
+let _mk = 0;
+function arrowMarker(svg, color = "#6b7385") {
+  const id = "mk" + (_mk++);
+  const defs = S("defs", {}, svg);
+  const m = S("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  S("path", { d: "M0,0 L10,5 L0,10 z", fill: color }, m);
+  return `url(#${id})`;
+}
+function line(svg, pts, marker, attrs = {}) {
+  return S("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#6b7385", "stroke-width": 1.6, "marker-end": marker || "", ...attrs }, svg);
+}
+function box(svg, cx, cy, w, h, label, kind = "neutral", sub, attrs = {}) {
+  const g = S("g", {}, svg);
+  const [f, s] = COL[kind];
+  S("rect", { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 8, fill: f, stroke: s, "stroke-width": 1.6, ...attrs }, g);
+  S("text", { x: cx, y: sub ? cy - 3 : cy + 5, "text-anchor": "middle", "font-size": 13.5, "font-weight": 600, fill: "#1f2430", text: label }, g);
+  if (sub) S("text", { x: cx, y: cy + 13, "text-anchor": "middle", "font-size": 11.5, fill: "#5b6475", text: sub }, g);
+  return g;
+}
+function diamond(svg, cx, cy, w, h, label, kind = "op") {
+  const [f, s] = COL[kind];
+  S("polygon", { points: `${cx},${cy - h / 2} ${cx + w / 2},${cy} ${cx},${cy + h / 2} ${cx - w / 2},${cy}`, fill: f, stroke: s, "stroke-width": 1.6 }, svg);
+  S("text", { x: cx, y: cy + 4, "text-anchor": "middle", "font-size": 12.5, "font-weight": 600, text: label }, svg);
+}
+function label(svg, x, y, t, attrs = {}) {
+  return S("text", { x, y, "font-size": 12, fill: "#5b6475", text: t, ...attrs }, svg);
+}
+
+/* Draw a derivation tree. opts: visible, nodeClass(n) -> {fill, stroke, dash, width}, dots, dx, dy */
+function drawTree(parent, root, opts = {}) {
+  const dots = !!opts.dots;
+  const dx = opts.dx ?? (dots ? 11 : 38), dy = opts.dy ?? (dots ? 20 : 40);
+  const visible = opts.visible || (() => true);
+  const { pos, width, height } = layoutTree(root, { dx, dy, visible });
+  const pad = dots ? 8 : 24;
+  const W = width + pad * 2 - dx + (dots ? 0 : 10), Hh = height + pad;
+  const g = opts.svg ? S("g", { transform: `translate(${opts.x ?? 0},${opts.y ?? 0})` }, opts.svg) : null;
+  const svg = g || svgRoot(parent, Math.max(W, opts.minW || 0), Math.max(Hh, opts.minH || 0), opts.fit ? { width: "100%", height: opts.fitH || 180, preserveAspectRatio: "xMidYMid meet", style: `width:100%;height:${opts.fitH || 180}px;display:block` } : {});
+  const ox = pad - (dots ? 0 : 0) + (opts.minW && opts.minW > W ? (opts.minW - W) / 2 : 0), oy = dots ? 8 : 20;
+  const P = (n) => { const p = pos.get(n); return [p.x + ox + (dots ? 0 : 5), p.y + oy]; };
+  const nodes = [];
+  (function walk(n) { if (!pos.has(n)) return; nodes.push(n); n.children.filter(visible).forEach(walk); })(root);
+  for (const n of nodes) for (const c of n.children.filter(visible)) {
+    const [x1, y1] = P(n), [x2, y2] = P(c);
+    const st = opts.edgeClass ? opts.edgeClass(c) : null;
+    S("line", { x1, y1, x2, y2, stroke: st?.stroke || "#b3bac7", "stroke-width": st?.width || 1.3 }, svg);
+  }
+  for (const n of nodes) {
+    const [x, y] = P(n);
+    const st = (opts.nodeClass && opts.nodeClass(n)) || {};
+    const nt = isNT(n.sym);
+    const fill = st.fill || (nt ? COL.gram[0] : "#ffffff");
+    const stroke = st.stroke || (nt ? COL.gram[1] : "#8a93a4");
+    if (dots) {
+      S("circle", { cx: x, cy: y, r: st.r || (nt ? 3.6 : 3), fill: nt ? (st.fill || COL.gram[1]) : (st.fill || "#4a5160"), stroke: st.stroke || "none", "stroke-width": st.width || 0 }, svg);
+    } else {
+      const w = Math.max(22, n.sym.length * 7.6 + 10);
+      S("rect", { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 6, fill, stroke, "stroke-width": st.width || 1.4, "stroke-dasharray": st.dash || "" }, svg);
+      S("text", { x, y: y + 4.5, "text-anchor": "middle", "font-size": 12, "font-family": "ui-monospace, Menlo, Consolas, monospace", fill: nt ? "#2f5f27" : "#1f2430", text: n.sym }, svg);
+    }
+  }
+  return svg;
+}
+
+function codonStrip(parent, genome, opts = {}) {
+  const wrap = H("div", { class: "strip idx" }, parent);
+  genome.forEach((c, i) => {
+    const cls = ["codon"].concat(opts.classes ? opts.classes(i) : []);
+    if (opts.onclick) cls.push("click");
+    const d = H("div", { class: cls.join(" "), title: opts.title ? opts.title(i) : "" }, wrap);
+    H("span", { class: "ix", text: i }, d);
+    d.appendChild(document.createTextNode(c));
+    if (opts.onclick) d.addEventListener("click", () => opts.onclick(i));
+  });
+  return wrap;
+}
+function chips(parent, items) {
+  const d = H("div", { style: "line-height:2" }, parent);
+  items.forEach((it) => H("span", { class: "chip " + (it.open ? "nt" : "t") + (it.cur ? " cur" : ""), text: it.sym }, d));
+  return d;
+}
+function btn(parent, text, onclick, cls = "") { return H("button", { text, onclick, class: cls }, parent); }
+function ctrl(parent) { return H("div", { class: "ctrl" }, parent); }
+function trunc(s, n) { return s.length > n ? s.slice(0, n) + "…" : s; }
+const fmt = (x, d = 3) => Number(x).toFixed(d);
+
+const PRESETS = {
+  valid: { name: "Valid", genome: [68, 6, 41, 82, 63, 61, 59, 89, 93, 71, 38, 61, 10, 95] },
+  wrap: { name: "Needs wrapping", genome: [68, 77, 21, 62, 8, 59] },
+  invalid: { name: "Runs out of wraps", genome: [50, 55, 50, 65, 72, 55] },
+};
+const MAPOPTS = { maxWraps: 1, maxDepth: 6 };
+const GRAMMAR_LINE = "<e> ::= <e><o><e> | <v>     <o> ::= + | - | *     <v> ::= x | y";
+
+
+
+function figSelection(m) {
+  const f = [10, 9, 7, 6, 5, 4, 3, 2.5, 1.5, 1];
+  const N = f.length;
+  const st = { k: 3, s: 1.5, tau: 0.5 };
+  const c = ctrl(m);
+  const slider = (lab, key, min, max, step) => {
+    H("label", { text: lab }, c);
+    const out = H("b", { text: st[key] }, null);
+    const inp = H("input", { type: "range", min, max, step, value: st[key] }, c);
+    c.appendChild(out);
+    inp.addEventListener("input", () => { st[key] = +inp.value; out.textContent = st[key]; if (key === "k") { hi = null; tmsg.textContent = ""; } render(); });
+    H("span", { text: "  " }, c);
+  };
+  slider("tournament_size", "k", 2, 6, 1);
+  slider("selection_pressure", "s", 1, 2, 0.1);
+  slider("truncation_threshold", "tau", 0.2, 1, 0.1);
+  const c2 = ctrl(m);
+  btn(c2, "Run one tournament", () => tourney());
+  const tmsg = H("span", { class: "small" }, c2);
+  const holder = H("div", {}, m);
+  const methods = [["Tournament", "#3f51b5"], ["Roulette wheel", "#cc8424"], ["Rank (linear)", "#5f9c52"], ["Truncation", "#8a63a3"]];
+  let hi = null;
+  const comb = (n, r) => { if (r < 0 || r > n) return 0; let v = 1; for (let i = 0; i < r; i++) v = (v * (n - i)) / (i + 1); return v; };
+  function probs() {
+    const tour = f.map((_, i) => comb(N - 1 - i, st.k - 1) / comb(N, st.k));
+    const sum = f.reduce((a, x) => a + x, 0);
+    const roul = f.map((x) => x / sum);
+    const w = f.map((_, r) => 2 - st.s + (2 * (st.s - 1) * (N - 1 - r)) / (N - 1));
+    const ws = w.reduce((a, x) => a + x, 0);
+    const rank = w.map((x) => x / ws);
+    const cut = Math.max(2, Math.floor(N * st.tau));
+    const trunc = f.map((_, i) => (i < cut ? 1 / cut : 0));
+    return [tour, roul, rank, trunc];
+  }
+  function render() {
+    holder.innerHTML = "";
+    const P = probs();
+    const W = 860, Hh = 318, x0 = 50, y0 = 250, gw = (W - x0 - 10) / N;
+    const svg = svgRoot(holder, W, Hh);
+    const ymax = Math.max(0.5, Math.max(...P.flat()));
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].filter((v) => v <= ymax + 1e-9).forEach((v) => {
+      const y = y0 - (v / ymax) * 200;
+      S("line", { x1: x0, x2: W - 10, y1: y, y2: y, stroke: "#eceef2" }, svg);
+      label(svg, 8, y + 4, v.toFixed(1), { "font-size": 11 });
+    });
+    f.forEach((fit, i) => {
+      const gx = x0 + i * gw;
+      P.forEach((p, j) => S("rect", { x: gx + 8 + j * ((gw - 16) / 4), y: y0 - (p[i] / ymax) * 200, width: (gw - 16) / 4 - 2, height: (p[i] / ymax) * 200, fill: methods[j][1] }, svg));
+      const isHi = hi && hi.sample.includes(i), win = hi && hi.win === i;
+      S("circle", { cx: gx + gw / 2, cy: y0 + 22, r: 13, fill: win ? "#fff1b8" : "#e2ecf8", stroke: isHi ? "#3f51b5" : "#4f7cc0", "stroke-width": isHi ? 3 : 1.4 }, svg);
+      S("text", { x: gx + gw / 2, y: y0 + 26, "text-anchor": "middle", "font-size": 11, "font-weight": 600, text: fit }, svg);
+    });
+    label(svg, 8, 18, "probability of being selected (one draw)", { "font-size": 12 });
+    methods.forEach(([n, col], j) => { S("rect", { x: 330 + j * 135, y: 8, width: 12, height: 12, fill: col }, svg); label(svg, 346 + j * 135, 18, n); });
+    label(svg, x0, Hh - 4, "individuals, best (fitness 10) to worst (fitness 1), maximising", { "font-size": 11.5 });
+  }
+  function tourney() {
+    const r = makeRng(Math.floor(Math.random() * 1e9));
+    const idx = r.shuffle([...Array(N).keys()]).slice(0, st.k);
+    hi = { sample: idx, win: Math.min(...idx) };
+    tmsg.textContent = `sampled fitness ${idx.map((i) => f[i]).join(", ")} → winner ${f[hi.win]}`;
+    render();
+  }
+  render();
+  H("div", { class: "caption", text: "Exact selection probabilities for one parent draw, computed with FinchGE's formulas: tournament without replacement, roulette on (shifted) fitness, Baker's linear ranking with selection_pressure, and truncation keeping max(2, int(N × threshold)) individuals." }, m);
+}
+
+figSelection(document.getElementById("fig"));
+// Size the embedding <iframe> to the content (same-origin only). Grow only, so the page does not jump while stepping.
+(function () {
+  let maxH = 0, lastW = -1;
+  const fit = () => { const f = window.frameElement; if (!f) return; const w = window.innerWidth; if (w < 200) return; if (w !== lastW) { lastW = w; maxH = 0; } const h = Math.ceil(document.getElementById("fig").getBoundingClientRect().height) + 14; if (h > maxH) { maxH = h; f.style.height = h + "px"; } };
+  new ResizeObserver(fit).observe(document.body); window.addEventListener("load", fit); fit();
+})();
+</script>
+</body>
+</html>

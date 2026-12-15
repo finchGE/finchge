@@ -35,9 +35,11 @@ and parallel executors to evaluate the individuals. The phenotype runner instanc
 [`ControlRunner`][finchge.runners.ControlRunner], [`MLModelRunner`][finchge.runners.MLModelRunner] etc.,
 are responsible for running the phenotype against the data to
 output the solution or predictions which can be used to evaluate by the fitness functions. Following diagram shows how
-FitnessEvaluator orchestrates the evolution process.
+FitnessEvaluator orchestrates the evolution process. Press **Play** to follow one run through two
+generations, or **Step** to go one stage at a time.
 
-![One Evolutionary run in FinchGE orchestrated by FitnessEvaluator class](assets/images/fitness_evaluator_flow.png)
+<iframe src="../assets/figures/run_flow.html" title="One evolutionary run in finchGE" loading="lazy"
+        style="width:100%; height:640px; border:0;"></iframe>
 
 
 ### Fitness Functions
@@ -71,15 +73,25 @@ while the population manages the collective state of evolution across generation
 
 Each individual maintains:
 
-- an integer-valued **genotype** (codon sequence)
+- an integer-valued **genotype** (codon sequence), for genome-based individuals
+- a **derivation tree**, built during mapping or directly by a tree-based initialiser
 - a derived **phenotype** produced via grammar expansion
 - associated **fitness values**
 - auxiliary metadata (e.g., number of codons consumed during mapping)
 
+Individuals created by tree-based initialisers (subclasses of `GETreeInitialiser`, e.g. `GrowTreeInitialiser`,
+`RHHInitialiser`, `PTC2Initialiser`) have no genotype (`genotype` is `None`) unless trees are encoded back into genomes with
+`encode_trees=True` in the `FitnessEvaluator` (see the note under [Fitness Evaluation](#fitness-evaluation)).
+
+The figure below shows both kinds of individual for the same expression.
+
+<iframe src="../assets/figures/individual.html" title="What an individual contains" loading="lazy"
+        style="width:100%; height:560px; border:0;"></iframe>
+
 Populations act as containers for individuals and provide a consistent interface for evaluation,
 selection, and replacement.
 
-By maintaining genotypes, phenotypes, and fitness values as separate entities, finchGE enables:
+By maintaining genotypes (when present), derivation trees, phenotypes, and fitness values as separate entities, finchGE enables:
 
 - detailed inspection of evolutionary dynamics
 - post hoc analysis of mapping behavior
@@ -94,7 +106,12 @@ Population initialisation plays a critical role in Grammatical Evolution (GE). T
 
 FinchGE implements several academically established initialisation methods. These methods generate individuals either from **linear genomes** (canonical GE) or **derivation trees** (tree-based GE). The tree-based methods follow established research in Genetic Programming and Grammatical Evolution literature.
 
+The figure below compares the six tree-based initialisers on a small grammar. Each card shows one
+sampled tree and the distribution of tree sizes over 400 samples; **Next sample** shows another tree
+from each initialiser. The methods themselves are described in the sections that follow.
 
+<iframe src="../assets/figures/initialisers.html" title="finchGE tree initialisers compared" loading="lazy"
+        style="width:100%; height:900px; border:0;"></iframe>
 
 #### Random Genome Initialisation
 
@@ -112,7 +129,7 @@ which are later mapped to phenotypes using grammar-based decoding.
 
 
 #### Random Initialisation with Valids and No Duplicates (RVD)
-[`RVDInitializer`][finchge.initialisation.RandomGenomeInitialiser] is an implementation of
+[`RVDInitialiser`][finchge.initialisation.RVDInitialiser] is an implementation of
 Random Initialisation with Valids and No Duplicates (RVD)
 [[Nicolau, 2017](https://link.springer.com/article/10.1007/s10710-017-9309-9#Bib1)], a genome-based
 population initialisation strategy designed to improve the quality of randomly
@@ -194,6 +211,12 @@ Unlike traditional depth-based routines, PTC2 focuses on the number of grammar e
 It maintains a **frontier** of active non-terminals and selects the next node to expand **uniformly at random**.
 This process effectively eliminates the structural and left-recursive biases
 common in standard depth-first initialisation.
+
+The figure below replays finchGE's PTC2 step by step: which open non-terminal is picked,
+which alternatives the remaining budget still allows, and which one is chosen.
+
+<iframe src="../assets/figures/ptc2.html" title="PTC2 tree creation, step by step" loading="lazy"
+        style="width:100%; height:560px; border:0;"></iframe>
 
 ??? note "Refined PTC2 vs. PTC2D"
 

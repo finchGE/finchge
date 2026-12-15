@@ -10,6 +10,12 @@ tree_str = "6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{5:<var>{3:x_0
 
 tree_str2 = "6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},6:<expr>{6:<expr>,4:<op>,6:<expr>}},4:<op>,6:<expr>}},4:<op>,6:<expr>}},4:<op>,6:<expr>}},4:<op>,6:<expr>}},4:<op>,6:<expr>}},4:<op>,6:<expr>}}"
 
+# x_1 + (x_0 - x_1): 15 nodes
+tree_str3 = (
+    "6:<expr>{6:<expr>{5:<var>{3:x_1}},4:<op>{1:+},"
+    "6:<expr>{6:<expr>{5:<var>{3:x_0}},4:<op>{1:-},6:<expr>{5:<var>{3:x_1}}}}"
+)
+
 
 @pytest.fixture
 def grammar():
@@ -27,6 +33,25 @@ def grammar():
 @pytest.fixture
 def tree_generator(grammar):
     return TreeGenerator(grammar=grammar, max_tree_depth=20)
+
+
+def test_cross_never_exceeds_max_tree_nodes(grammar):
+    # Parents have 9 and 15 nodes. With a limit of 15, swaps that move a
+    # large subtree into the small parent (e.g. 9 - 3 + 15 = 21) are rejected,
+    # while balanced swaps (<op> for <op>, <var> for <var>) are accepted.
+    parent1 = make_individual(tree_=tree_str)
+    parent2 = make_individual(tree_=tree_str3)
+    tg = TreeGenerator(grammar=grammar, max_tree_depth=20, max_tree_nodes=15)
+    crossover = SubtreeCrossover(
+        crossover_proba=1.0,
+        non_terminals=["<expr>", "<op>", "<var>", "<const>"],
+        tree_generator=tg,
+        random_state=42,
+    )
+    for _ in range(50):
+        child1, child2 = crossover.cross(parent1, parent2)
+        assert TreeNode.count_nodes_in_string(child1.tree) <= 15
+        assert TreeNode.count_nodes_in_string(child2.tree) <= 15
 
 
 def make_individual(tree_):

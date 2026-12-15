@@ -29,6 +29,10 @@ class CLONALG(BaseAlgorithmSO):
         num_clones: Number of clones produced per selected individual.
         hyper_factor: Controls hypermutation intensity. Higher values increase
             the mutation rate gap between best and worst selected individuals.
+        num_random: Number of lowest-ranked individuals replaced by newly
+            initialised random individuals each generation (receptor editing,
+            d in de Castro and Von Zuben, 2002). Defaults to 10% of the
+            population size (at least 1). Set to 0 to disable.
         mutation: Mutation operator applied during hypermutation.
         fitness_evaluator: Evaluator for phenotype mapping and fitness.
         random_state: Seed for reproducibility.
@@ -41,9 +45,12 @@ class CLONALG(BaseAlgorithmSO):
         hyper_factor: float,
         mutation: GEMutationStrategy,
         fitness_evaluator: FitnessEvaluator,
+        num_random: Optional[int] = None,
         random_state: Optional[int] = None,
     ) -> None:
         super().__init__(random_state=random_state)
+        if num_random is not None and num_random < 0:
+            raise ValueError("num_random must be >= 0")
         if num_select < 1:
             raise ValueError("num_select must be >= 1")
         if num_clones < 1:
@@ -53,6 +60,7 @@ class CLONALG(BaseAlgorithmSO):
         self.num_select = num_select
         self.num_clones = num_clones
         self.hyper_factor = hyper_factor
+        self.num_random = num_random
         self.mutation = mutation
         self.fitness_evaluator = fitness_evaluator
         self.max_best = fitness_evaluator.get_maximize_flags()[0]
@@ -60,7 +68,29 @@ class CLONALG(BaseAlgorithmSO):
     def _get_operators(self) -> list:
         return [self.mutation, self.fitness_evaluator]
 
+    def _resolve_num_random(self, population_size: int) -> int:
+        d = (
+            self.num_random
+            if self.num_random is not None
+            else max(1, round(0.1 * population_size))
+        )
+        if d >= population_size:
+            raise ValueError(
+                f"num_random ({d}) must be < population_size ({population_size})."
+            )
+        return d
+
     def evolve_one_generation(self, population: Population) -> Population:
+        n = population.population_size
+        d = self._resolve_num_random(n)
+        initialiser = getattr(self, "_initialiser", None)
+        if d > 0 and initialiser is None:
+            raise RuntimeError(
+                "CLONALG needs an initialiser for random replacement (num_random > 0). "
+                "Run it through GrammaticalEvolution, call set_initialiser(), "
+                "or set num_random=0."
+            )
+
         self.sort_population(population)
 
         selectable = self._get_selectable_individuals(population)
@@ -80,11 +110,15 @@ class CLONALG(BaseAlgorithmSO):
                     clone = self.mutation.mutate(clone)
                 all_clones.append(clone)
 
-        self.fitness_evaluator.refresh_mapping_all(all_clones)
-        clone_pop = Population.from_individuals(
-            all_clones, population_size=len(all_clones)
+        # Receptor editing: new random individuals, evaluated with the clones
+        newcomers = [initialiser.initialise() for _ in range(d)] if d > 0 else []
+
+        to_evaluate = all_clones + newcomers
+        self.fitness_evaluator.refresh_mapping_all(to_evaluate)
+        eval_pop = Population.from_individuals(
+            to_evaluate, population_size=len(to_evaluate)
         )
-        self.fitness_evaluator.evaluate_population(clone_pop)
+        self.fitness_evaluator.evaluate_population(eval_pop)
 
         # For each selected individual, keep the best of its clones vs itself
         best_clones: list[Individual] = []
@@ -107,14 +141,11 @@ class CLONALG(BaseAlgorithmSO):
             else:
                 best_clones.append(original)
 
-        # Build new population: best clones occupy the top slots;
-        # remaining individuals from old population fill the rest
+        # Keep the best n - d, replace the d worst with the newcomers
         non_selected = [ind for ind in population.individuals if ind not in selected]
-        new_inds = (best_clones + non_selected)[: population.population_size]
+        survivors = Individual.rank(best_clones + non_selected, self.max_best)[: n - d]
 
-        new_pop = Population.from_individuals(
-            new_inds, population_size=population.population_size
-        )
+        new_pop = Population.from_individuals(survivors + newcomers, population_size=n)
         self.sort_population(new_pop)
         return new_pop
 

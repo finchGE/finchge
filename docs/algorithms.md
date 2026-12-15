@@ -13,9 +13,9 @@ In FinchGE, algorithms are lower-level evolutionary components. A full Grammatic
 | [`IslandGA`][finchge.algorithm.IslandGA] | Single-objective | Parallel sub-populations with periodic migration to preserve diversity. |
 | [`MuPlusLambdaES`][finchge.algorithm.MuPlusLambdaES] | Single-objective | (µ+λ)-ES: best µ from µ parents + λ offspring survive each generation. |
 | [`MuCommaLambdaES`][finchge.algorithm.MuCommaLambdaES] | Single-objective | (µ,λ)-ES: best µ from λ offspring only; parents are always discarded. |
-| [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] | Single-objective | Simplest evolution strategy: one parent produces one offspring; the better survives. |
+| [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] | Single-objective | Simplest evolution strategy: one parent produces one offspring, which replaces the parent if it is at least as good. |
 | [`MemeticGA`][finchge.algorithm.MemeticGA] | Single-objective | GA augmented with local search: each offspring is hill-climbed before replacement. |
-| [`CLONALG`][finchge.algorithm.CLONALG] | Single-objective | Clonal selection: top individuals are cloned and hypermutated; best clones survive. |
+| [`CLONALG`][finchge.algorithm.CLONALG] | Single-objective | Clonal selection: top individuals are cloned and hypermutated; best clones survive and the worst are replaced by random individuals. |
 | [`NSGA2`][finchge.algorithm.NSGA2] | Multi-objective | Pareto-based optimization using non-dominated sorting and crowding distance. |
 | [`NSGA3`][finchge.algorithm.NSGA3] | Multi-objective | Many-objective optimization using reference points. |
 
@@ -23,6 +23,10 @@ These are the algorithms shipped with FinchGE, not an exhaustive list of what's 
 Any custom evolutionary loop can be added by subclassing [`BaseAlgorithmSO`][finchge.algorithm.BaseAlgorithmSO]
 (single-objective) or [`BaseAlgorithmMO`][finchge.algorithm.BaseAlgorithmMO] (multi-objective)
 and implementing `evolve_one_generation`.
+
+The schematics below show what one generation of each single-objective algorithm does. Purple steps are fitness evaluations, so counting them gives the evaluation cost (see [Evaluation budget](#evaluation-budget)).
+
+<iframe src="../assets/figures/algorithms.html" title="Generation schematics of the single-objective algorithms" loading="lazy" style="width:100%; height:1080px; border:0;"></iframe>
 
 
 
@@ -60,20 +64,36 @@ where all offspring must wait for the whole population to be rebuilt.
 
 [`IslandGA`][finchge.algorithm.IslandGA] (Tanese, R., 1989) partitions the population into
 `num_islands` independent sub-populations that evolve in isolation using
-standard GA operators. Every `migration_interval` generations, the best
-`migration_size` individuals from each island migrate to the next island in
-a ring topology, replacing that island's worst individuals.
+standard GA operators. Every `migration_interval` generations, copies of the
+best `migration_size` individuals of each island are sent to the next island
+in a ring topology, where they replace that island's worst individuals. The
+sending island keeps its own best individuals.
 
 Isolation lets different islands explore different regions of the search
 space; periodic migration shares good solutions across islands to prevent
 any one of them from stagnating in a local optimum.
 
+The initial population is divided among the islands at random. `elite_size`
+applies to each island, so the run keeps `num_islands × elite_size` elites in
+total.
+
 `population_size` must be divisible by `num_islands`, and `migration_size`
 must be smaller than the resulting island size.
+
+The animation below runs four islands of eight with `migration_interval=3` and `migration_size=2`. The ring colour of each dot shows the island it started on, so migrants stay visible after they arrive.
+
+<iframe src="../assets/figures/islands.html" title="Island model with ring migration" loading="lazy" style="width:100%; height:500px; border:0;"></iframe>
 
 Use `IslandGA` when a single population tends to converge prematurely and
 you want to trade some convergence speed for sustained diversity.
 
+
+## Evolution strategies
+
+`MuPlusLambdaES`, `MuCommaLambdaES` and `OnePlusOneES` implement the survivor
+selection schemes of Evolution Strategies (Beyer and Schwefel, 2002) with a
+fixed mutation operator. Unlike classical Evolution Strategies, they do not
+adapt the mutation strength during the run.
 
 ## MuPlusLambdaES
 
@@ -128,10 +148,13 @@ algorithm = MuCommaLambdaES(
 
 [`OnePlusOneES`][finchge.algorithm.OnePlusOneES] is the simplest possible evolution
 strategy: a single parent produces a single offspring via mutation each generation.
-The better of the two survives (greedy acceptance). If the offspring is invalid or
-has no usable fitness, the parent is always retained.
+The offspring replaces the parent if it is at least as good, so equal-fitness
+offspring are accepted and the search can drift across plateaus, as in the
+standard (1+1) EA. Pass `accept_equal=False` to accept only strictly better
+offspring. If the offspring is invalid or has no usable fitness, the parent is
+always retained.
 
-This is a special case of (µ+λ)-ES with µ=1 and λ=1. It requires
+With `accept_equal=False` this is a special case of (µ+λ)-ES with µ=1 and λ=1. It requires
 `population_size: 1` in `ge_config.yaml`. Use it as a fast sanity check or
 baseline. It makes no assumptions about population structure and is trivial
 to analyse theoretically.
@@ -142,6 +165,7 @@ from finchge.algorithm import OnePlusOneES
 algorithm = OnePlusOneES(
     mutation=mutation,
     fitness_evaluator=fitness_evaluator,
+    accept_equal=True,    # default; False accepts only strict improvements
 )
 ```
 
@@ -190,7 +214,18 @@ clones mutate most (to explore). The `hyper_factor` parameter controls the
 steepness of this gradient.
 
 After evaluation, the best clone from each group replaces the original individual
-if it is an improvement. The rest of the population is carried forward unchanged.
+if it is an improvement. Finally, the `num_random` lowest-ranked individuals are
+replaced by newly initialised random individuals (receptor editing), which keeps
+the population diverse. `num_random` defaults to 10% of the population; set it
+to 0 to disable. The new individuals come from the run's initialiser, which the
+engine passes to the algorithm.
+
+The clones of the selected individual at rank r (counting from 1) are mutated
+`max(1, round(hyper_factor × r))` times in a row, so the worst selected
+individual's clones get about `hyper_factor × num_select` mutations each. Large
+values make each generation slow, especially with `SubtreeMutation`: with
+`hyper_factor=1.0` and `num_select=30`, a generation took about ten times as long
+as a GA generation on the same problem. Start with `hyper_factor` well below 1.
 
 ```python
 from finchge.algorithm import CLONALG
@@ -199,12 +234,15 @@ algorithm = CLONALG(
     num_select=10,        # top individuals to clone each generation
     num_clones=5,         # clones per selected individual
     hyper_factor=0.5,     # hypermutation intensity gradient
+    num_random=10,        # random replacements per generation
     mutation=mutation,
     fitness_evaluator=fitness_evaluator,
 )
 ```
 
+The figure below steps through one CLONALG generation with N = 12, `num_select=4`, `num_clones=3`, `hyper_factor=1.0` and `num_random=2`. The error values are illustrative.
 
+<iframe src="../assets/figures/clonalg.html" title="CLONALG generation, step by step" loading="lazy" style="width:100%; height:340px; border:0;"></iframe>
 
 ## NSGA-II
 
@@ -218,11 +256,21 @@ NSGA-II is useful when objectives conflict, for example:
 
 Use NSGA-II with multi-objective fitness functions and NSGA-aware selection or replacement operators.
 
+The figure below shows the environmental selection step that [`NSGA2Replacement`][finchge.operators.replacement.NSGA2Replacement] performs on the combined parents and offspring. Hover a point to see its crowding-distance box, and use the button to see which points survive.
+
+<iframe src="../assets/figures/nsga2.html" title="NSGA-II fronts and crowding distance" loading="lazy" style="width:100%; height:530px; border:0;"></iframe>
+
 ## NSGA-III
 
-[`NSGA3`][finchge.algorithm.NSGA3] (Deb, K. and Jain, H., 2013) is designed for many-objective optimization. It uses reference points to help maintain diversity across the objective space when crowding distance alone becomes less effective.
+[`NSGA3`][finchge.algorithm.NSGA3] (Deb, K. and Jain, H., 2014) is designed for many-objective optimization. It uses reference points to help maintain diversity across the objective space when crowding distance alone becomes less effective.
 
 NSGA-III is most useful when experiments have more than two objectives or when the search needs stronger coverage across a many-objective Pareto front.
+
+Objectives are normalised with min-max scaling, a simplification of the normalisation in Deb and Jain (2014). The scaling uses only the individuals in the fronts that are kept whole plus the front that is split.
+
+The figure below runs this selection on two objectives so that it can be drawn.
+
+<iframe src="../assets/figures/nsga3.html" title="NSGA-III reference directions and niching" loading="lazy" style="width:100%; height:680px; border:0;"></iframe>
 
 ## Algorithm and Engine Responsibilities
 
@@ -246,6 +294,22 @@ Use [`GeneticAlgorithm`][finchge.algorithm.GeneticAlgorithm] when there is one c
 For multi-objective algorithms, the result should be interpreted as a Pareto set rather than a single best solution. Selecting one final individual from that set is a modeling decision and should be documented as part of the experiment.
 
 
+### Evaluation budget
+
+The algorithms evaluate very different numbers of individuals per generation, with N the population size:
+
+| Algorithm | Fitness evaluations per generation |
+| --- | --- |
+| GeneticAlgorithm, IslandGA, SteadyStateGA | N |
+| OnePlusOneES | 1 |
+| MuPlusLambdaES, MuCommaLambdaES | λ |
+| MemeticGA | N + N × `local_search_probability` × `local_search_steps` on average |
+| CLONALG | `num_select` × `num_clones` + `num_random` |
+
+These are upper bounds: phenotypes found in the fitness cache are not evaluated again. When comparing algorithms, compare them at an equal number of evaluations, not an equal number of generations.
+
+<iframe src="../assets/figures/budget.html" title="Fitness evaluations per generation" loading="lazy" style="width:100%; height:360px; border:0;"></iframe>
+
 ??? "References"
 
     - Syswerda, G., 1991. A study of reproduction in generational and steady-state genetic algorithms. In Foundations of genetic algorithms (Vol. 1, pp. 94-101). Elsevier.
@@ -254,6 +318,6 @@ For multi-objective algorithms, the result should be interpreted as a Pareto set
     - Tanese, R., 1989. Distributed genetic algorithms for function optimization. University of Michigan.
     - De Castro, L.N. and Von Zuben, F.J., 2002. Learning and optimization using the clonal selection principle. IEEE transactions on evolutionary computation, 6(3), pp.239-251.
     - Deb, K., Pratap, A., Agarwal, S. and Meyarivan, T.A.M.T., 2002. A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE transactions on evolutionary computation, 6(2), pp.182-197.
-    - Deb, K. and Jain, H., 2013. An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, part I: solving problems with box constraints. IEEE transactions on evolutionary computation, 18(4), pp.577-601.
+    - Deb, K. and Jain, H., 2014. An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, part I: solving problems with box constraints. IEEE transactions on evolutionary computation, 18(4), pp.577-601.
 
 ---

@@ -8,19 +8,46 @@ class TreeGenerator:
     """
     Responsible for generating grammar-valid derivation trees.
 
+    It also holds the size limits of the tree representation
+    (max_tree_depth and the optional max_tree_nodes), which tree-based
+    variation operators check through within_limits().
+
     This class is used by:
     - population initialisers
     - subtree mutation
+    - subtree crossover
     """
 
-    def __init__(self, grammar: "Grammar", max_tree_depth: int) -> None:
+    def __init__(
+        self,
+        grammar: "Grammar",
+        max_tree_depth: int,
+        max_tree_nodes: int | None = None,
+    ) -> None:
+        if max_tree_nodes is not None and max_tree_nodes < 1:
+            raise ValueError(f"max_tree_nodes must be >= 1, got {max_tree_nodes}.")
         self.grammar = grammar
         self.max_tree_depth = max_tree_depth
+        self.max_tree_nodes = max_tree_nodes
+
         # Keep grammar metadata ready for the generation methods below.
         self.grammar.analyze()
         self._production_classification_cache: dict[
             tuple[str, ...], tuple[bool, bool]
         ] = {}
+
+    def within_limits(self, tree: "TreeNode") -> bool:
+        """Return True if tree respects max_tree_depth and max_tree_nodes.
+
+        Tree-based variation operators use this to reject offspring that
+        break the size limits of the representation.
+        """
+        if tree.max_depth > self.max_tree_depth:
+            return False
+        if self.max_tree_nodes is not None:
+            if sum(1 for _ in tree.iter_nodes()) > self.max_tree_nodes:
+                return False
+        return True
 
     def generate_tree_grow(
         self,

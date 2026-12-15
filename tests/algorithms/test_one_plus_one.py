@@ -88,3 +88,24 @@ def test_raises_if_population_size_not_one():
     )
     with pytest.raises(ValueError, match="population_size=1"):
         algo.evolve_one_generation(pop)
+
+
+@pytest.mark.parametrize("maximize", [False, True])
+def test_equal_fitness_offspring_accepted_by_default(maximize):
+    algo = _make_algorithm(maximize=maximize)
+    assert algo.accept_equal is True
+    assert algo._offspring_wins(_make_individual(2.0), _make_individual(2.0)) is True
+
+
+@pytest.mark.parametrize("maximize", [False, True])
+def test_equal_fitness_offspring_rejected_when_accept_equal_false(maximize):
+    algo = _make_algorithm(maximize=maximize)
+    algo.accept_equal = False
+    assert algo._offspring_wins(_make_individual(2.0), _make_individual(2.0)) is False
+
+
+def test_invalid_offspring_never_accepted_even_with_accept_equal():
+    algo = _make_algorithm(maximize=False)
+    offspring = _make_individual(2.0)
+    offspring.fitness = []
+    assert algo._offspring_wins(_make_individual(2.0), offspring) is False

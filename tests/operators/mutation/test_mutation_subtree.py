@@ -163,3 +163,37 @@ def test_mutation_never_exceeds_global_max_tree_depth(grammar):
     for _ in range(20):  # repeat to exercise different random mutation points
         ind = mutation.mutate(ind)
         assert TreeNode.from_string(ind.tree).max_depth <= 8
+
+
+NON_TERMINALS = ["<expr>", "<op>", "<var>", "<const>"]
+
+
+def test_mutation_respects_max_tree_nodes(grammar):
+    parent = make_individual(tree_=tree_str)
+    limit = TreeNode.count_nodes_in_string(parent.tree)
+    tg = TreeGenerator(grammar=grammar, max_tree_depth=10, max_tree_nodes=limit)
+    mutation = SubtreeMutation(
+        non_terminals=NON_TERMINALS, tree_generator=tg, random_state=0
+    )
+    for _ in range(200):
+        child = mutation.mutate(parent)
+        assert TreeNode.count_nodes_in_string(child.tree) <= limit
+
+
+def test_mutation_returns_parent_copy_when_no_attempt_fits(grammar):
+    parent = make_individual(tree_=tree_str)
+    tg = TreeGenerator(grammar=grammar, max_tree_depth=10, max_tree_nodes=1)
+    mutation = SubtreeMutation(
+        non_terminals=NON_TERMINALS, tree_generator=tg, max_tries=5, random_state=0
+    )
+    for _ in range(20):
+        child = mutation.mutate(parent)
+        assert child is not parent
+        assert child.tree == parent.tree
+
+
+def test_mutation_max_tries_must_be_positive(tree_generator):
+    with pytest.raises(ValueError, match="max_tries"):
+        SubtreeMutation(
+            non_terminals=NON_TERMINALS, tree_generator=tree_generator, max_tries=0
+        )

@@ -9,8 +9,17 @@ from finchge.algorithm.base import BaseAlgorithm
 from finchge.core.individual import Individual
 from finchge.fitness.fitness_evaluator import FitnessEvaluator
 
+_SINGLE_OBJECTIVE = {"min_objectives": 1, "max_objectives": 1}
+
 ALGORITHMS = {
-    "GeneticAlgorithm": {"min_objectives": 1, "max_objectives": 1},
+    "GeneticAlgorithm": _SINGLE_OBJECTIVE,
+    "SteadyStateGA": _SINGLE_OBJECTIVE,
+    "OnePlusOneES": _SINGLE_OBJECTIVE,
+    "MuPlusLambdaES": _SINGLE_OBJECTIVE,
+    "MuCommaLambdaES": _SINGLE_OBJECTIVE,
+    "MemeticGA": _SINGLE_OBJECTIVE,
+    "IslandGA": _SINGLE_OBJECTIVE,
+    "CLONALG": _SINGLE_OBJECTIVE,
     "NSGA2": {"min_objectives": 2},
     "NSGA3": {"min_objectives": 2},
 }

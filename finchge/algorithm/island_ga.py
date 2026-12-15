@@ -60,6 +60,8 @@ class IslandGA(BaseAlgorithmSO):
             raise ValueError("num_islands must be >= 2")
         if migration_size < 1:
             raise ValueError("migration_size must be >= 1")
+        if migration_interval < 1:
+            raise ValueError("migration_interval must be >= 1")
         self.num_islands = num_islands
         self.migration_interval = migration_interval
         self.migration_size = migration_size
@@ -81,6 +83,10 @@ class IslandGA(BaseAlgorithmSO):
             self.replacement,
             self.fitness_evaluator,
         ]
+
+    def reset(self) -> None:
+        self._islands = None
+        self._generation = 0
 
     def evolve_one_generation(self, population: Population) -> Population:
         if self._islands is None:
@@ -108,6 +114,7 @@ class IslandGA(BaseAlgorithmSO):
                 f"migration_size ({self.migration_size}) must be < island_size ({island_size})."
             )
         inds = population.individuals[:]
+        self.rng.shuffle(inds)
         return [
             Population.from_individuals(
                 inds[i * island_size : (i + 1) * island_size],
