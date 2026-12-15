@@ -115,7 +115,7 @@ To enable checkpointing, create a [`CheckpointManager`][finchge.utils.checkpoint
 
 ```python
 from finchge.utils.checkpoint import FileCheckpointManager
-from finchge.algorithm import GrammaticalEvolution
+from finchge.core import GrammaticalEvolution
 
 checkpoint_manager = FileCheckpointManager(
     directory="runs/exp1/checkpoints",
@@ -168,7 +168,9 @@ result = ge.run()
 
 ```
 
-The resumed run is bit-for-bit deterministic with respect to a continuous run.
+The resumed run is bit-for-bit deterministic with respect to a continuous run. Press Play to see a run stop between checkpoints and resume from the latest one.
+
+<iframe src="../assets/figures/checkpoint.html" title="Checkpointing and resuming a run" loading="lazy" style="width:100%; height:340px; border:0;"></iframe>
 
 
 #### What is saved in a checkpoint?

@@ -24,6 +24,10 @@ Any custom evolutionary loop can be added by subclassing [`BaseAlgorithmSO`][fin
 (single-objective) or [`BaseAlgorithmMO`][finchge.algorithm.BaseAlgorithmMO] (multi-objective)
 and implementing `evolve_one_generation`.
 
+The schematics below show what one generation of each single-objective algorithm does. Purple steps are fitness evaluations, so counting them gives the evaluation cost (see [Evaluation budget](#evaluation-budget)).
+
+<iframe src="../assets/figures/algorithms.html" title="Generation schematics of the single-objective algorithms" loading="lazy" style="width:100%; height:1080px; border:0;"></iframe>
+
 
 
 ## GeneticAlgorithm
@@ -60,9 +64,10 @@ where all offspring must wait for the whole population to be rebuilt.
 
 [`IslandGA`][finchge.algorithm.IslandGA] (Tanese, R., 1989) partitions the population into
 `num_islands` independent sub-populations that evolve in isolation using
-standard GA operators. Every `migration_interval` generations, the best
-`migration_size` individuals from each island migrate to the next island in
-a ring topology, replacing that island's worst individuals.
+standard GA operators. Every `migration_interval` generations, copies of the
+best `migration_size` individuals of each island are sent to the next island
+in a ring topology, where they replace that island's worst individuals. The
+sending island keeps its own best individuals.
 
 Isolation lets different islands explore different regions of the search
 space; periodic migration shares good solutions across islands to prevent
@@ -74,6 +79,10 @@ total.
 
 `population_size` must be divisible by `num_islands`, and `migration_size`
 must be smaller than the resulting island size.
+
+The animation below runs four islands of eight with `migration_interval=3` and `migration_size=2`. The ring colour of each dot shows the island it started on, so migrants stay visible after they arrive.
+
+<iframe src="../assets/figures/islands.html" title="Island model with ring migration" loading="lazy" style="width:100%; height:500px; border:0;"></iframe>
 
 Use `IslandGA` when a single population tends to converge prematurely and
 you want to trade some convergence speed for sustained diversity.
@@ -231,7 +240,9 @@ algorithm = CLONALG(
 )
 ```
 
+The figure below steps through one CLONALG generation with N = 12, `num_select=4`, `num_clones=3`, `hyper_factor=1.0` and `num_random=2`. The error values are illustrative.
 
+<iframe src="../assets/figures/clonalg.html" title="CLONALG generation, step by step" loading="lazy" style="width:100%; height:340px; border:0;"></iframe>
 
 ## NSGA-II
 
@@ -245,13 +256,21 @@ NSGA-II is useful when objectives conflict, for example:
 
 Use NSGA-II with multi-objective fitness functions and NSGA-aware selection or replacement operators.
 
+The figure below shows the environmental selection step that [`NSGA2Replacement`][finchge.operators.replacement.NSGA2Replacement] performs on the combined parents and offspring. Hover a point to see its crowding-distance box, and use the button to see which points survive.
+
+<iframe src="../assets/figures/nsga2.html" title="NSGA-II fronts and crowding distance" loading="lazy" style="width:100%; height:530px; border:0;"></iframe>
+
 ## NSGA-III
 
-[`NSGA3`][finchge.algorithm.NSGA3] (Deb, K. and Jain, H., 2013) is designed for many-objective optimization. It uses reference points to help maintain diversity across the objective space when crowding distance alone becomes less effective.
+[`NSGA3`][finchge.algorithm.NSGA3] (Deb, K. and Jain, H., 2014) is designed for many-objective optimization. It uses reference points to help maintain diversity across the objective space when crowding distance alone becomes less effective.
 
 NSGA-III is most useful when experiments have more than two objectives or when the search needs stronger coverage across a many-objective Pareto front.
 
-Objectives are normalised with min-max scaling over the combined population, a simplification of the normalisation in Deb and Jain (2013).
+Objectives are normalised with min-max scaling, a simplification of the normalisation in Deb and Jain (2014). The scaling uses only the individuals in the fronts that are kept whole plus the front that is split.
+
+The figure below runs this selection on two objectives so that it can be drawn.
+
+<iframe src="../assets/figures/nsga3.html" title="NSGA-III reference directions and niching" loading="lazy" style="width:100%; height:680px; border:0;"></iframe>
 
 ## Algorithm and Engine Responsibilities
 
@@ -289,6 +308,8 @@ The algorithms evaluate very different numbers of individuals per generation, wi
 
 These are upper bounds: phenotypes found in the fitness cache are not evaluated again. When comparing algorithms, compare them at an equal number of evaluations, not an equal number of generations.
 
+<iframe src="../assets/figures/budget.html" title="Fitness evaluations per generation" loading="lazy" style="width:100%; height:360px; border:0;"></iframe>
+
 ??? "References"
 
     - Syswerda, G., 1991. A study of reproduction in generational and steady-state genetic algorithms. In Foundations of genetic algorithms (Vol. 1, pp. 94-101). Elsevier.
@@ -297,6 +318,6 @@ These are upper bounds: phenotypes found in the fitness cache are not evaluated 
     - Tanese, R., 1989. Distributed genetic algorithms for function optimization. University of Michigan.
     - De Castro, L.N. and Von Zuben, F.J., 2002. Learning and optimization using the clonal selection principle. IEEE transactions on evolutionary computation, 6(3), pp.239-251.
     - Deb, K., Pratap, A., Agarwal, S. and Meyarivan, T.A.M.T., 2002. A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE transactions on evolutionary computation, 6(2), pp.182-197.
-    - Deb, K. and Jain, H., 2013. An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, part I: solving problems with box constraints. IEEE transactions on evolutionary computation, 18(4), pp.577-601.
+    - Deb, K. and Jain, H., 2014. An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, part I: solving problems with box constraints. IEEE transactions on evolutionary computation, 18(4), pp.577-601.
 
 ---

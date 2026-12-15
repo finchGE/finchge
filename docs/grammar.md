@@ -49,6 +49,12 @@ syntactically correct mathematical expressions. Starting from the `<expr>` nonte
 the grammar recursively builds expressions by combining subexpressions with arithmetic operators,
 applying functions (e.g., `sin`, `cos`, `exp`, `plog`, `psqrt`), or terminating at variables (`x0`) or predefined constants.
 
+The figure below labels the parts of this grammar. Point at (or tap) a term in the list to find it
+in the grammar, or a non-terminal to see its rule and every place it is used.
+
+<iframe src="../assets/figures/grammar_anatomy.html" title="Anatomy of a BNF grammar" loading="lazy"
+        style="width:100%; height:420px; border:0;"></iframe>
+
 Once defined, the grammar is passed to the [`Grammar`][finchge.grammar.Grammar] class, which parses and manages these rules during evolution.
 
 ```python
@@ -231,6 +237,20 @@ Use blank lines to separate rules for better readability:
 #### Range Notation
 
 FinchGE supports a rich set of range notations through an extensible handler system.
+The parser expands each range into ordinary alternatives when the grammar is loaded:
+
+| Notation | Written in the grammar | Alternatives after parsing | n |
+|---|---|---|---|
+| Character class | `<digit> ::= [0-9]` | `0`, `1`, `2`, …, `9` | 10 |
+| Numeric range with step | `<c> ::= 0..100 step 25` | `0`, `25`, `50`, `75`, `100` | 5 |
+| Descending numeric range | `<r> ::= 10..1` | `10`, `9`, `8`, …, `1` | 10 |
+| Character range | `<ch> ::= 'a'..'e'` | `a`, `b`, `c`, `d`, `e` | 5 |
+| Symbolic variable range | `<var> ::= x[0..4]` | `x0`, `x1`, `x2`, `x3`, `x4` | 5 |
+| Array slicer range | `<col> ::= x[:, 0..10 step 2]` | `x[:, 0]`, `x[:, 2]`, …, `x[:, 10]` | 6 |
+
+Each value becomes its own alternative, so a range sets *n*, the number of alternatives a codon is
+taken modulo. With `<c> ::= 0..100 step 25`, a codon of 7 selects alternative 7 % 5 = 2, which is `50`.
+
 The parser comes with built-in handlers for common range types:
 
 
@@ -263,7 +283,7 @@ The parser comes with built-in handlers for common range types:
 ```bnf
 
 <chars> ::= 'a'..'z'                 # Character range (single quotes)
-<chars-step> ::= 'a'..'z' step 2     # Every second character
+<chars_step> ::= 'a'..'z' step 2     # Every second character
 <unicode> ::= 'α'..'ω'               # Unicode character ranges
 <unicode_step> ::=  'क'..'छ' step 2  # Unicode character ranges
 <quoted_nums> ::= '10'..'50'         # Quoted numbers (treated as strings)
@@ -422,11 +442,21 @@ is concatenated to produce the phenotype.
 ##### Key properties
 
 - Stack-based depth-first expansion
-- Rightmost-first expansion order (LIFO)
+- Leftmost-first expansion order (children pushed in reverse onto a LIFO stack)
 - Modulo-based production selection
 - Codon wrapping up to `max_wraps`
 - Explicit recursion depth control
 - Detects and flags invalid individuals
+
+##### Mapping step by step
+
+The figure below runs the decoder on a small grammar. Pick a genome, then use **Step** or
+**Play** to watch each codon choose a production. The three genomes show a valid mapping,
+a mapping that needs to wrap around the genome, and one that runs out of wraps and is
+flagged invalid.
+
+<iframe src="../assets/figures/mapping.html" title="GE mapping, step by step" loading="lazy"
+        style="width:100%; height:600px; border:0;"></iframe>
 
 ##### API
 
@@ -485,7 +515,8 @@ This is essential for:
     genome = mapper.reverse_map(tree)
 ```
 
-Optional arguments allow padding or truncation to a fixed genome length.
+Optional arguments pad the genome to a minimum length (`pad_to_length`, or `min_tail_ratio` relative to the codons
+the tree needs) with random or zero codons (`pad_mode`). A genome that is already long enough is returned unchanged.
 
 Example:
 
@@ -518,5 +549,13 @@ assert result1.phenotype == result2.phenotype
 ```
 
 This round-trip check ensures that the mapper does not lose information when converting between genomes and trees.
+
+The figure below shows why the new genome is usually different from the original even though it
+decodes to the same tree. Each codon only matters through its remainder `codon % n`, so many codon
+values select the same alternative, and `reverse_map` picks one of them at random. Press
+**Encode again** to draw a different genome for the same tree.
+
+<iframe src="../assets/figures/codec.html" title="Encoding and decoding with reverse_map" loading="lazy"
+        style="width:100%; height:640px; border:0;"></iframe>
 
 ---

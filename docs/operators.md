@@ -15,6 +15,13 @@ FinchGE groups operators into four categories:
 
 Selection operators decide which individuals are used as parents. Most strategies use scalar fitness values; Lexicase-based methods additionally require per-case fitness data from the fitness evaluator. Tournament, roulette-wheel, rank, and truncation selection are appropriate for single-objective runs. The NSGA selectors are designed for multi-objective runs and expect Pareto-ranking metadata on individuals.
 
+The figure below compares the four single-objective selectors on a population of ten. The bars are the
+exact probability that each individual is picked in one draw, using finchGE's formulas; move the
+sliders to see how each operator's parameter changes the selection pressure.
+
+<iframe src="../assets/figures/selection.html" title="Selection probabilities of the single-objective selectors" loading="lazy"
+        style="width:100%; height:460px; border:0;"></iframe>
+
 ### TournamentSelection
 
 [`TournamentSelection`][finchge.operators.selection.TournamentSelection] samples `tournament_size` individuals at random without replacement and selects the best among them (default `tournament_size=3`). This repeats until the required number of parents is assembled. Selection pressure scales directly with tournament size: larger tournaments favour high-fitness individuals more strongly but reduce the chance of lower-fitness individuals contributing to the next generation.
@@ -29,7 +36,7 @@ Selection operators decide which individuals are used as parents. Most strategie
 
 ### TruncationSelection
 
-[`TruncationSelection`][finchge.operators.selection.TruncationSelection] sorts the population by fitness and restricts parent candidates to the top `truncation_threshold` fraction (default 0.5), then samples from that pool uniformly with replacement. It is deterministic in which individuals qualify and imposes strong selection pressure, particularly at low threshold values.
+[`TruncationSelection`][finchge.operators.selection.TruncationSelection] sorts the population by fitness and restricts parent candidates to the top `truncation_threshold` fraction (default 0.5; never fewer than two individuals), then samples from that pool uniformly with replacement. It is deterministic in which individuals qualify and imposes strong selection pressure, particularly at low threshold values.
 
 ### NSGA2TournamentSelection
 
@@ -47,6 +54,14 @@ Selection operators decide which individuals are used as parents. Most strategie
 
 [`EpsilonLexicaseSelection`][finchge.operators.selection.EpsilonLexicaseSelection] extends lexicase selection with a tolerance parameter. Rather than requiring exact equality with the best case performance, an individual survives a case filter if it falls within `epsilon` of the best value. This is useful in symbolic regression and similar domains where fitness differences between near-equivalent candidates can be dominated by floating-point precision rather than genuine behavioural differences. Setting `epsilon` to zero recovers the behaviour of standard `LexicaseSelection`.
 
+The figure below runs lexicase selection on eight individuals with six cases. **New selection event**
+filters the population case by case; **Run 2,000 events** compares how often each individual is chosen
+with tournament selection on total error. Toggle epsilon to see how a tolerance shifts selection from
+specialists to generalists.
+
+<iframe src="../assets/figures/lexicase.html" title="Lexicase selection, case by case" loading="lazy"
+        style="width:100%; height:620px; border:0;"></iframe>
+
 ## Crossover Operators
 
 Crossover operators combine two parent individuals. Genome-level crossover works on codon sequences; subtree crossover works on derivation trees and requires individuals to carry tree representations.
@@ -62,6 +77,12 @@ Crossover operators combine two parent individuals. Genome-level crossover works
 ### UniformCrossover
 
 [`UniformCrossover`][finchge.operators.crossover.UniformCrossover] independently decides at each position whether to swap the corresponding genes between the two parents, with probability 0.5 per position. Swapping is limited to the overlapping used-genome range of both parents when `within_used` is set. Among position-based operators, uniform crossover produces the most genetic mixing, which helps combine building blocks from both parents but can also be disruptive to well-adapted gene sequences.
+
+The figure below applies the three genome crossovers to the same pair of parents. Switch between `fixed` and
+`variable` mode and toggle `within_used` to see how the cut points are drawn.
+
+<iframe src="../assets/figures/crossover.html" title="Genome crossover operators" loading="lazy"
+        style="width:100%; height:520px; border:0;"></iframe>
 
 ### SubtreeCrossover
 
@@ -85,7 +106,7 @@ Most useful in late-stage search or seeded populations where structural variatio
 
 ### GaussianMutation
 
-[`GaussianMutation`][finchge.operators.mutation.GaussianMutation] adds Gaussian noise to selected codons, rounds to the nearest integer, and clamps to zero from below. Unlike `IntFlipMutation`, which replaces a codon with a uniform random value, Gaussian mutation perturbs codons locally, with the magnitude of change controlled by `std_dev`. There is no upper bound clamping: large noise values can produce codons above `codon_size`, which is harmless in practice because GE mapping applies modulo arithmetic against the number of production rules at each expansion step. Most applicable when fine-grained local search near the current solution is preferred over random replacement.
+[`GaussianMutation`][finchge.operators.mutation.GaussianMutation] adds Gaussian noise to selected codons, rounds to the nearest integer, and clamps the result to the range 0 to `codon_size`. Unlike `IntFlipMutation`, which replaces a codon with a uniform random value, Gaussian mutation perturbs codons locally, with the magnitude of change controlled by `std_dev`. Most applicable when fine-grained local search near the current solution is preferred over random replacement.
 
 ### InversionMutation
 
@@ -98,6 +119,11 @@ Most useful in late-stage search or seeded populations where structural variatio
 ### DuplicationMutation
 
 [`DuplicationMutation`][finchge.operators.mutation.DuplicationMutation] copies a source segment of length `segment_size` (default 2) and writes it over a non-overlapping target segment of equal length, with probability `mutation_probability`. The genome length is unchanged because this is an in-place overwrite, not an insertion. Because the target's original values are replaced, the codon multiset is not preserved. The biological analogue is gene duplication, widely considered a primary driver of evolutionary novelty. In GE, repeated codon patterns interact with wrapping: the same codon block being consumed at multiple wraps can reinforce particular grammar paths, making this operator relevant for deep or recursive grammars.
+
+The figure below applies each genome mutation once to the same parent, with the parameters shown on each card.
+
+<iframe src="../assets/figures/mutations.html" title="Genome mutation operators" loading="lazy"
+        style="width:100%; height:760px; border:0;"></iframe>
 
 ### MultipleMutation
 
@@ -115,6 +141,11 @@ Tree size is a property of the representation, not of the algorithm. Both limits
 - `max_tree_nodes`: the maximum number of nodes in a derivation tree (optional; no node limit when omitted). Use it to control bloat.
 
 `SubtreeCrossover` and `SubtreeMutation` only return offspring within both limits, which they check with `TreeGenerator.within_limits(tree)`. Every algorithm that uses these operators, including a user-written one, therefore respects the limits without extra code.
+
+The figure below shows the retry loop. Lower `max_tree_nodes` to see attempts rejected; when all `max_tries` attempts fail, the parents are returned unchanged.
+
+<iframe src="../assets/figures/subtree.html" title="Subtree crossover and mutation within the tree size limits" loading="lazy"
+        style="width:100%; height:900px; border:0;"></iframe>
 
 ```python
 from finchge.config import Keys
@@ -142,9 +173,14 @@ Replacement operators decide which individuals survive into the next generation 
 
 [`RandomElitistReplacement`][finchge.operators.replacement.RandomElitistReplacement] preserves elites by fitness and fills the remaining positions by random sampling without replacement from the pool of non-elite old individuals and new offspring. The randomness introduces diversity without any fitness ranking for non-elite slots. Only compatible with single-objective fitness; passing multi-objective fitness lists raises an error.
 
+The figure below compares the two single-objective strategies on the same old population and offspring.
+
+<iframe src="../assets/figures/replacement.html" title="Replacement strategies" loading="lazy"
+        style="width:100%; height:340px; border:0;"></iframe>
+
 ### NSGA2Replacement
 
-[`NSGA2Replacement`][finchge.operators.replacement.NSGA2Replacement] implements the environmental selection step of NSGA-II. The old and new populations are combined and subjected to fast non-dominated sorting to assign Pareto ranks. The next generation is filled front by front; when a front only partially fits the remaining slots, individuals within it are ranked by crowding distance and those in less crowded objective-space regions are preferred. This balances convergence toward the Pareto front with spatial diversity. The `maximize_flags` list specifies the optimisation direction per objective, supporting mixed maximisation and minimisation problems. Use alongside `NSGA2TournamentSelection`.
+[`NSGA2Replacement`][finchge.operators.replacement.NSGA2Replacement] implements the environmental selection step of NSGA-II. The old and new populations are combined and subjected to fast non-dominated sorting to assign Pareto ranks. The next generation is filled front by front; when a front only partially fits the remaining slots, individuals within it are ranked by crowding distance and those in less crowded objective-space regions are preferred. This balances convergence toward the Pareto front with spatial diversity. The `maximize_flags` list specifies the optimisation direction per objective, supporting mixed maximisation and minimisation problems. Use alongside `NSGA2TournamentSelection`. The [NSGA-II figure](algorithms.md#nsga-ii) on the Algorithms page shows this step.
 
 ## Usage
 

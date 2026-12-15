@@ -45,6 +45,10 @@ which is then evaluated on the training data using one or more fitness functions
 After the evolutionary run finishes, the estimator stores the results and selects an individual
 whose expression will be used for prediction.
 
+The figure below replays a real finchGE run on Nguyen-6. Drag the slider or press Play to see the best expression of each generation: the fit improves while the expressions grow.
+
+<iframe src="../assets/figures/sr_run.html" title="A real symbolic regression run on Nguyen-6" loading="lazy" style="width:100%; height:560px; border:0;"></iframe>
+
 ##### Basic usage
 
 ```python

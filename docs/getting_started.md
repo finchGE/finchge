@@ -57,18 +57,27 @@ A basic finchGE project looks like this:
 
 ```yaml
 my_experiment/
+├── README.md
 ├── main.py
 ├── config.yaml
 ├── grammar.bnf
-├── fitness.py
 └── logs/
 ```
 Once the project is created using the ```finchge new NAME``` command, either open it in your preferred IDE or use ```finchge run``` to run it from the command line. This will create experiment outputs in the `logs` directory.
 
+The figure below shows the whole workflow, the files `finchge new` creates, and the output folder of one real run.
+
+<iframe src="../assets/figures/workflow.html" title="From finchge new to results" loading="lazy" style="width:100%; height:470px; border:0;"></iframe>
+
 ### Key Files
 
+- **`README.md`**
+  A short description of the generated example project.
+
 - **`main.py`**
-  Entry point for running the experiment.
+  Entry point for running the experiment. It sets up the fitness function, the
+  mapper and the fitness evaluator, then runs GE. Custom fitness functions can be
+  defined here or in a separate module imported by `main.py`.
 
 - **`config.yaml`** (or `config.ini`)
   Defines the experiment configuration and evolutionary parameters such as population size, number of generations,
@@ -79,9 +88,6 @@ Once the project is created using the ```finchge new NAME``` command, either ope
 
 - **`grammar.bnf`**
   Defines the grammar used for genotype-phenotype mapping and constrains the search space.
-
-- **`fitness.py`**
-  Contains the problem-specific custom fitness function(s).
 
 ---
 

@@ -8,9 +8,11 @@ At a high level, Grammatical Evolution searches over integer genomes and uses a 
 
 ## The GE Pipeline
 
-A typical Grammatical Evolution run follows this loop:
+A typical Grammatical Evolution run follows this loop. The figure steps through it on its own;
+use **Pause** and **Step** to go at your own pace.
 
-![Grammatical Evolution workflow](assets/images/ge_pipeline.png)
+<iframe src="../assets/figures/ge_loop.html" title="The Grammatical Evolution loop" loading="lazy"
+        style="width:100%; height:420px; border:0;"></iframe>
 
 
 In this process:
@@ -33,6 +35,15 @@ Grammatical Evolution separates the representation being evolved from the final 
 - **Phenotype**: the generated output, such as a mathematical expression, program, model structure, or control policy.
 
 This separation allows the evolutionary algorithm to operate on a simple genetic representation while still producing structured outputs for different domains.
+
+The mapping reads codons in order, and what a codon means depends on which non-terminal is being
+expanded when it is read. Changing one codon can therefore change how every later codon is
+interpreted. This is known as the *ripple effect*. Codons after the used part of the genome
+(the unused tail) are never read, so changing them has no effect. Click a codon in the figure
+below to see both cases.
+
+<iframe src="../assets/figures/ripple.html" title="The ripple effect in GE mapping" loading="lazy"
+        style="width:100%; height:560px; border:0;"></iframe>
 
 ## Why Use a Grammar?
 

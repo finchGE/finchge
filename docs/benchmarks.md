@@ -133,6 +133,8 @@ result = ge_.run()
 #### Nguyen Benchmark Suite
 10 symbolic regression problems of increasing complexity, from simple polynomials to trigonometric functions.
 
+<iframe src="../assets/figures/nguyen.html" title="Nguyen 1 to 8 target functions" loading="lazy" style="width:100%; height:330px; border:0;"></iframe>
+
 Each benchmark provides:
 
 - `load_data()`: Returns (`X_train`, `y_train`, `X_test`, `y_test`)
@@ -151,10 +153,10 @@ Each benchmark provides:
     | `"Nguyen-6"` | $\sin(x) + \sin(x + x^2)$ | $x \in [-1, 1]$ |
     | `"Nguyen-7"` | $\log(x + 1) + \log(x^2 + 1)$ | $x \in [0, 2]$ |
     | `"Nguyen-8"` | $\sqrt{x}$ | $x \in [0, 4]$ |
-    | `"Nguyen-9"` | $\sin(x) + \sin(y^2)$ | $x, y \in [0, 1]$ |
-    | `"Nguyen-10"`| $2\sin(x)\cos(y)$ | $x, y \in [0, 1]$ |
+    | `"Nguyen-9"` | $\sin(x) + \sin(y^2)$ | $x, y \in [-1, 1]$ |
+    | `"Nguyen-10"`| $2\sin(x)\cos(y)$ | $x, y \in [-1, 1]$ |
 
-    Training data is generated using uniform random sampling (20 points), while testing uses a fixed grid (1000 points).
+    By default, training data is an evenly spaced grid (20 points for Nguyen-1 to 8, 100 for Nguyen-9 and 10) and test data is 1000 uniformly sampled points. `train_type`, `test_type`, `train_samples` and `test_samples` change this.
 
  **Reference:** Uy, N.Q., Hoai, N.X., O’Neill, M., McKay, R.I. and Galván-López, E., (2011).
 *Semantically-based crossover in genetic programming: application to real-valued symbolic regression. Genetic Programming and Evolvable Machines*
@@ -287,6 +289,10 @@ X, y, _, _ = benchmark.load_data()  # Complete truth table
 
 ### Control Benchmarks
 
+The figure below draws the Santa Fe trail and the three mazes from finchGE's benchmark data files, together with schematics of the 6-bit multiplexer and CartPole.
+
+<iframe src="../assets/figures/control_benchmarks.html" title="Control and logic benchmarks" loading="lazy" style="width:100%; height:620px; border:0;"></iframe>
+
 #### Cartpole Benchmark
 
 A classic control problem where a pole is attached to a cart moving along a frictionless track.
@@ -325,7 +331,7 @@ benchmark1 = MazeBenchmark(version = "medium")
 
 The Santa Fe Trail is a classic genetic programming benchmark where an ant must navigate
 a 32×32 toroidal grid to collect 89 food pellets arranged along a winding trail.
-The ant starts at position (20, 0) facing east and has a maximum of 600 steps per episode.
+The ant starts at the top-left corner, position (0, 0), facing east, and has a maximum of 600 steps per episode.
 
 SantaFeEnvironment environment provides the control simulation of the Santa Fe Trail Problem with,
 
